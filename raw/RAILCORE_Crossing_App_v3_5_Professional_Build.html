@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RAILCORE Crossing App v3.5 — Professional Build</title>
+<style>
+  :root{
+    --rail-orange:#FF6600;
+    --rail-steel:#2F3E4F;
+    --metal-1:#1f2a34; --metal-2:#0f1317; --metal-3:#3a4b58;
+    --text:#e7eef5; --text-dim:#aec0cf; --border:#5f7486;
+    --row:#0c1319; --row-alt:#101820;
+  }
+  html,body{
+    margin:0;height:100%;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.08)),
+      radial-gradient(1200px 500px at 50% -100px, rgba(255,255,255,0.05), transparent 70%),
+      linear-gradient(135deg, var(--metal-1), var(--metal-2));
+    color:var(--text);
+    font-family: system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+  }
+  .app{
+    max-width:1200px; margin:24px auto; padding:16px 20px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.06));
+    border:1px solid var(--border); border-radius:10px;
+    box-shadow:0 10px 24px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .header{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding-bottom:12px;border-bottom:1px solid var(--border);}
+  .logo{display:flex;align-items:baseline;font-weight:900;letter-spacing:0.5px;text-transform:uppercase;}
+  .logo .rail{ color:var(--rail-orange); font-size:28px;}
+  .logo .core{ color:var(--rail-steel); font-size:28px; margin-left:2px;}
+  .subtitle{ color:var(--text-dim); font-size:13px; margin-top:2px; }
+  .datetime{ color:var(--text-dim); font-size:12px; text-align:right; }
+  /* Controls */
+  .controls{
+    margin-top:16px; padding:12px; border:1px solid var(--border); border-radius:8px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.08));
+  }
+  .controls-grid{
+    display:grid; grid-template-columns: 1.2fr 1fr 1.6fr auto; gap:10px; align-items:end;
+  }
+  .controls-row2{
+    margin-top:8px; display:flex; gap:14px; align-items:center; flex-wrap:wrap;
+  }
+  label{ font-size:12px; color:var(--text-dim); display:block; margin-bottom:4px;}
+  input,select{
+    width:100%; padding:8px 10px; background:#0b1217; color:var(--text); border:1px solid var(--border); border-radius:6px; outline:none;
+  }
+  .btn{ padding:10px 14px; border:1px solid var(--border); background: linear-gradient(180deg,#19232b,#0f161c); color:var(--text); border-radius:6px; cursor:pointer;}
+  .btn:hover{ filter:brightness(1.08); }
+  .btn.orange{ border-color:#ff8a33; }
+  .switch{ display:inline-flex; gap:8px; align-items:center; font-size:12px; color:var(--text-dim); }
+  .switch input{ width:auto; }
+  /* Tabs */
+  .tabs{ margin-top:16px; border-bottom:1px solid var(--border); display:flex; gap:6px; flex-wrap:wrap;}
+  .tab{ padding:10px 14px; border:1px solid var(--border); border-bottom:none; border-radius:8px 8px 0 0; background: linear-gradient(180deg,#1a242d,#111820); color:var(--text); cursor:pointer; font-weight:600; font-size:14px;}
+  .tab.active{ background: linear-gradient(180deg,#223140,#121920);}
+  .view{ border:1px solid var(--border); border-top:none; border-radius:0 8px 8px 8px; padding:0; background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.07)); overflow:hidden;}
+  .viewshell{ padding:12px; }
+  /* Crossings 3-line blocks */
+  .block{ border:1px solid var(--border); border-radius:8px; margin:10px 0; overflow:hidden; }
+  .blk-line{ padding:8px 12px; }
+  .blk-line:nth-child(odd){ background:var(--row); }
+  .blk-line:nth-child(even){ background:var(--row-alt); }
+  .blk-top,.blk-bottom{ display:flex; gap:10px; align-items:center; }
+  .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .mp{ font-weight:700; }
+  .common{ }
+  .actual{ color:var(--text-dim); }
+  .spacer{ flex:1 1 auto; }
+  .eid{ margin-left:auto; color:var(--text-dim); }
+  .blk-mid{ display:flex; align-items:center; gap:10px; color:var(--text-dim); }
+  .arrow{ font-weight:900; font-size:16px; }
+  .dist{ color:#fff; }
+  .manual{ font-weight:900; }
+  .sidetag{ font-style:italic; color:var(--text-dim); }
+  /* Sidings / Yards tables */
+  table{ width:100%; border-collapse:separate; border-spacing:0; }
+  thead th{ text-align:left; padding:10px 12px; background: var(--metal-3); color:#fff; font-size:12px; position:sticky; top:0; z-index:1; border-bottom:1px solid var(--border);}
+  tbody td{ padding:10px 12px; border-bottom:1px solid rgba(255,255,255,0.06); font-size:13px;}
+  tbody tr:nth-child(odd){ background: var(--row); }
+  tbody tr:nth-child(even){ background: var(--row-alt); }
+  /* Update popup */
+  .popup-backdrop{ position:fixed; inset:0; display:none; background:rgba(0,0,0,0.55); align-items:center; justify-content:center; z-index:9999;}
+  .popup{ width:min(420px,92vw); background:linear-gradient(180deg,#1a242d,#0e1419); border:1px solid var(--border); border-radius:10px; box-shadow:0 10px 26px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05); padding:16px; text-align:center;}
+  .popup h3{ margin:0 0 8px 0; font-size:18px; letter-spacing:0.2px;}
+  .popup p{ margin:0 0 14px 0; color:var(--text-dim); }
+  .popup .close-btn{ display:inline-block; padding:8px 16px; border:1px solid #65798a; border-radius:6px; background:linear-gradient(180deg,#202b35,#172129); color:#e7eef5; cursor:pointer;}
+  /* Print */
+  .print-header{ display:none; }
+  @media print{
+    body{ background:#fff; color:#000; }
+    .app{ box-shadow:none; border:none; }
+    .header,.controls,.tabs{ display:none; }
+    .view{ border:none; }
+    .block{ border:1px solid #000; }
+    .blk-line:nth-child(odd){ background:#fff !important; }
+    .blk-line:nth-child(even){ background:#f5f5f5 !important; }
+    .eid,.actual{ color:#000 !important; }
+    .print-header{ display:block; border-bottom:1px solid #000; padding-bottom:6px; margin-bottom:6px; }
+    .page-footer{ display:block; position:fixed; bottom:0; width:100%; text-align:center; font-size:11px; color:#000; }
+    .mono{ font-family: Consolas, 'Courier New', monospace; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div>
+        <div class="logo"><div class="rail">RAIL</div><div class="core">CORE</div></div>
+        <div class="subtitle">Crossing App v3.5 — Professional Build</div>
+      </div>
+      <div class="datetime" id="dt"></div>
+    </div>
+
+    <div class="controls">
+      <div class="controls-grid">
+        <div>
+          <label>Subdivision</label>
+          <select id="subdivision"></select>
+        </div>
+        <div>
+          <label>Spacing Threshold (feet)</label>
+          <input id="distanceFeet" type="number" value="5500" min="0" step="50" />
+        </div>
+        <div>
+          <label>Emergency Phone (prints in header)</label>
+          <input id="emgPhone" placeholder="National Crossing Emergency 1‑800‑XXX‑XXXX" />
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button class="btn orange" id="apply">Apply</button>
+          <button class="btn" id="printBtn">Print</button>
+          <button class="btn" id="downloadBtn" title="Download a self‑contained snapshot HTML with current results">Download</button>
+        </div>
+      </div>
+      <div class="controls-row2">
+        <label class="switch"><input type="radio" name="showMode" value="threshold" checked> Show ≥ Threshold</label>
+        <label class="switch"><input type="radio" name="showMode" value="all"> Show All</label>
+        <span class="switch"><input type="checkbox" id="lockManual"> Lock Manual Entries (session)</span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" data-view="crossings">Crossings (Spacing)</div>
+      <div class="tab" data-view="sidings">Sidings</div>
+      <div class="tab" data-view="yards">Yards / Tracks</div>
+    </div>
+
+    <div class="view">
+      <div class="viewshell" id="view-crossings"></div>
+      <div class="viewshell" id="view-sidings" style="display:none">
+        <table id="tbl-sidings">
+          <thead><tr><th>Subdivision</th><th>Siding</th><th>MP Start</th><th>MP End</th><th class="mono">Length (ft)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="viewshell" id="view-yards" style="display:none">
+        <table id="tbl-yards">
+          <thead><tr><th>Subdivision</th><th>Yard</th><th>Track</th><th class="mono">Track Length (ft)</th><th>Notes</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="print-header" id="printHeader"></div>
+    <div class="page-footer" id="pageFooter"></div>
+  </div>
+
+  <!-- Update popup -->
+  <div class="popup-backdrop" id="updateBackdrop" role="dialog" aria-modal="true">
+    <div class="popup" role="document">
+      <h3>Update Available</h3>
+      <p id="updateMsg">A newer version of the RAILCORE Crossing App is available.</p>
+      <button class="close-btn" id="closeUpdate">Close</button>
+    </div>
+  </div>
+
+  <!-- Embedded DEMO DATA -->
+  <script type="application/json" id="demo_crossings">
+  {
+    "Marquette":[
+      {"MP":210.10,"CommonName":"4th Ave","Road":"W 4th Avenue","EmergencyID":"US DOT 123456A"},
+      {"MP":210.30,"CommonName":"5th Ave","Road":"W 5th Avenue","EmergencyID":"US DOT 123457B"},
+      {"MP":211.00,"CommonName":"North St","Road":"North Street","EmergencyID":"US DOT 123458C"},
+      {"MP":214.90,"CommonName":"Main St","Road":"Main Street","EmergencyID":"US DOT 123459D"}
+    ],
+    "Davenport":[
+      {"MP":12.70,"CommonName":"Locust St","Road":"Locust Street","EmergencyID":"US DOT 987650A"}
+    ],
+    "Ottumwa":[
+      {"MP":298.20,"CommonName":"Queen Ave","Road":"Queen Avenue","EmergencyID":"US DOT 567890Z"}
+    ],
+    "Bensenville":[
+      {"MP":5.10,"CommonName":"25th Ave","Road":"25th Avenue","EmergencyID":"US DOT 432100X"},
+      {"MP":6.50,"CommonName":"Elm St","Road":"Elm Street","EmergencyID":"US DOT 432101Y"}
+    ]
+  }
+  </script>
+
+  <script type="application/json" id="demo_sidings">
+  {
+    "Marquette":[
+      {"name":"Key City","mp_start":208.4,"mp_end":209.9,"length_ft":7920},
+      {"name":"East Dubuque","mp_start":213.8,"mp_end":214.7,"length_ft":4752}
+    ],
+    "Davenport":[
+      {"name":"Nahant","mp_start":5.0,"mp_end":6.1,"length_ft":5808}
+    ],
+    "Bensenville":[
+      {"name":"Franklin Pk","mp_start":4.7,"mp_end":5.6,"length_ft":4752}
+    ],
+    "Ottumwa":[
+      {"name":"Ottumwa","mp_start":297.8,"mp_end":298.5,"length_ft":3696}
+    ]
+  }
+  </script>
+
+  <script type="application/json" id="demo_yards">
+  {
+    "Marquette":[
+      {"yard":"Dubuque Yard","track":"A Main Stub","length_ft":2200,"notes":"Shown on Marquette TT"},
+      {"yard":"East Dubuque Yard","track":"Svc 1","length_ft":1400,"notes":"Adj Sub display OK"}
+    ],
+    "Davenport":[
+      {"yard":"Nahant Yard","track":"Yd 7","length_ft":1800,"notes":""}
+    ],
+    "Bensenville":[
+      {"yard":"Bensenville","track":"Track 12","length_ft":3200,"notes":""},
+      {"yard":"Schiller Pk (adj)","track":"AD Tk","length_ft":2500,"notes":"Adj sub listing"}
+    ],
+    "Ottumwa":[
+      {"yard":"Ottumwa Yard","track":"West Lead","length_ft":2600,"notes":""}
+    ]
+  }
+  </script>
+
+  <!-- Embedded STATE (filled on Download so the file remembers itself) -->
+  <script type="application/json" id="embedded_state">{}</script>
+
+  <script>
+  // ===== Utilities =====
+  const qs = (s,el=document)=>el.querySelector(s);
+  const qsa = (s,el=document)=>Array.from(el.querySelectorAll(s));
+  const FT_PER_MILE = 5280;
+
+  function setDateTime(){ qs('#dt').textContent = new Date().toLocaleString(); }
+  setInterval(setDateTime, 1000); setDateTime();
+
+  // ===== Data Sources =====
+  const crossingsData = JSON.parse(qs('#demo_crossings').textContent);
+  const sidingsData   = JSON.parse(qs('#demo_sidings').textContent);
+  const yardsData     = JSON.parse(qs('#demo_yards').textContent);
+
+  // ===== State & Persistence =====
+  const LS_KEY = 'railcore_crossing_app_v35_state';
+  const embeddedState = JSON.parse(qs('#embedded_state').textContent || '{}');
+  let state = {
+    subdivision: null,
+    thresholdFt: 5500,
+    showMode: 'threshold', // 'threshold'|'all'
+    emgPhone: '',
+    manualMap: {},  // key "Sub|fromMP|toMP" => number
+    locked: false,
+    ...embeddedState // allow embedded file snapshot to prefill
+  };
+  // restore from localStorage (session memory) if present
+  try{
+    const ls = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+    state = {...state, ...ls};
+  }catch(e){}
+
+  function saveSession(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  function keyFor(sub, a, b){ return `${sub}|${a}|${b}`; }
+
+  // ===== UI Elements =====
+  const subdivSel=qs('#subdivision');
+  const distanceFeetInp=qs('#distanceFeet');
+  const emgPhoneInp=qs('#emgPhone');
+  const showRadios=qsa('input[name="showMode"]');
+  const lockChk=qs('#lockManual');
+
+  function populateSubdivisions(){
+    const set = new Set(Object.keys(crossingsData));
+    Object.keys(sidingsData).forEach(s=>set.add(s));
+    Object.keys(yardsData).forEach(s=>set.add(s));
+    const list = Array.from(set).filter(Boolean).sort();
+    subdivSel.innerHTML='';
+    list.forEach(sub=>{
+      const opt=document.createElement('option'); opt.value=sub; opt.textContent=sub;
+      subdivSel.appendChild(opt);
+    });
+    // Select restored or first
+    if(state.subdivision && list.includes(state.subdivision)){ subdivSel.value=state.subdivision; }
+    else subdivSel.selectedIndex=0;
+  }
+
+  function computePairs(sub){
+    const rows = (crossingsData[sub]||[]).slice()
+      .map(r=>({MP:parseFloat(r.MP), CommonName:r.CommonName||'', Road:r.Road||'', EmergencyID:r.EmergencyID||''}))
+      .filter(r=>!isNaN(r.MP))
+      .sort((a,b)=>a.MP-b.MP);
+    const pairs=[];
+    for(let i=0;i<rows.length-1;i++){
+      const from=rows[i], to=rows[i+1];
+      const spacingFt = Math.round((to.MP - from.MP) * FT_PER_MILE);
+      const autoCompare = spacingFt - 400;
+      const k = keyFor(sub, from.MP.toFixed(2), to.MP.toFixed(2));
+      const manualFt = (state.manualMap && state.manualMap[k]!=null && state.manualMap[k] !== '') ? Number(state.manualMap[k]) : null;
+      const compareFt = (manualFt!=null) ? manualFt : autoCompare;
+
+      // Detect siding between MPs
+      const sd = (sidingsData[sub]||[]).filter(s=> s.mp_start>=from.MP && s.mp_end<=to.MP )
+      .sort((a,b)=>a.mp_start-b.mp_start);
+      let sidingText='';
+      if(sd.length>0){
+        const s0 = sd[0];
+        sidingText = `${s0.name} (${s0.length_ft.toLocaleString()} ft)` + (sd.length>1?` + ${sd.length-1} more`:'');
+      }
+
+      pairs.push({
+        sub, from, to, spacingFt, autoCompare, manualFt, compareFt, key:k, sidingText
+      });
+    }
+    return pairs;
+  }
+
+  function applyAll(){
+    state.subdivision = subdivSel.value;
+    state.thresholdFt = Number(distanceFeetInp.value)||0;
+    state.emgPhone = emgPhoneInp.value||'';
+    state.locked = !!lockChk.checked;
+    state.showMode = showRadios.find(r=>r.checked)?.value || 'threshold';
+    saveSession();
+    renderCrossings();
+    renderSidings();
+    renderYards();
+    qs('#printHeader').textContent = `RAILCORE — ${state.subdivision} — Spacing ≥ ${state.thresholdFt.toLocaleString()} ft  |  ${state.emgPhone||'National Crossing Emergency'}`;
+  }
+
+  function editManual(pair){
+    if(state.locked) return;
+    const val = prompt('Manual distance (feet). Leave blank to clear:', pair.manualFt!=null? pair.manualFt : '');
+    const k = pair.key;
+    if(val===null) return; // cancelled
+    if(val.trim()===''){ delete state.manualMap[k]; }
+    else {
+      const num = Number(val);
+      if(!isNaN(num) && num>=0) state.manualMap[k]=num;
+    }
+    saveSession();
+    renderCrossings();
+  }
+
+  function renderCrossings(){
+    const container = qs('#view-crossings');
+    container.innerHTML='';
+    const pairs = computePairs(state.subdivision);
+    const list = (state.showMode==='threshold') ? pairs.filter(p=>p.compareFt >= state.thresholdFt) : pairs;
+
+    list.forEach(p=>{
+      const block = document.createElement('div'); block.className='block';
+      // Top line
+      const l1 = document.createElement('div'); l1.className='blk-line blk-top';
+      l1.innerHTML = `
+        <span class="mp mono">MP ${p.from.MP.toFixed(2)}</span>
+        <span class="common">${p.from.CommonName}</span>
+        <span class="actual">${p.from.Road}</span>
+        <span class="spacer"></span>
+        <span class="eid">(${p.from.EmergencyID})</span>
+      `;
+      // Middle line
+      const l2 = document.createElement('div'); l2.className='blk-line blk-mid';
+      const distSpan = Object.assign(document.createElement('span'), {className:'dist mono' + (p.manualFt!=null ? ' manual' : '')});
+      distSpan.textContent = (p.manualFt!=null ? p.manualFt : Math.max(0,p.autoCompare)).toLocaleString() + ' ft';
+      distSpan.title = state.locked ? '' : 'Click to edit manual distance (bold = manual override)';
+      if(!state.locked){ distSpan.style.cursor='pointer'; distSpan.addEventListener('click', ()=>editManual(p)); }
+      l2.appendChild(Object.assign(document.createElement('span'), {className:'arrow', textContent:'\u2193'}));
+      l2.appendChild(distSpan);
+      if(p.sidingText){
+        const st = document.createElement('span'); st.className='sidetag'; st.textContent = ' — ' + p.sidingText;
+        l2.appendChild(st);
+      }
+      // Bottom line
+      const l3 = document.createElement('div'); l3.className='blk-line blk-bottom';
+      l3.innerHTML = `
+        <span class="mp mono">MP ${p.to.MP.toFixed(2)}</span>
+        <span class="common">${p.to.CommonName}</span>
+        <span class="actual">${p.to.Road}</span>
+        <span class="spacer"></span>
+        <span class="eid">(${p.to.EmergencyID})</span>
+      `;
+      block.appendChild(l1); block.appendChild(l2); block.appendChild(l3);
+      container.appendChild(block);
+    });
+
+    // Validation (basic): check for descending MPs
+    const rows = (crossingsData[state.subdivision]||[]).slice().sort((a,b)=>a.MP-b.MP);
+    for(let i=1;i<rows.length;i++){
+      if(rows[i].MP < rows[i-1].MP){
+        const warn = document.createElement('div');
+        warn.style.color = '#ffdf6e';
+        warn.style.fontSize = '12px';
+        warn.style.marginTop = '6px';
+        warn.textContent = `⚠ Possible MP sequence issue near MP ${rows[i-1].MP.toFixed(2)} → ${rows[i].MP.toFixed(2)}`;
+        container.appendChild(warn);
+        break;
+      }
+    }
+  }
+
+  function renderSidings(){
+    const tb = qs('#tbl-sidings tbody'); tb.innerHTML='';
+    const list = (sidingsData[state.subdivision]||[]).slice().sort((a,b)=>a.mp_start-b.mp_start);
+    list.forEach(s=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${state.subdivision}</td>
+        <td>${s.name}</td>
+        <td class="mono">${s.mp_start.toFixed(2)}</td>
+        <td class="mono">${s.mp_end.toFixed(2)}</td>
+        <td class="mono">${s.length_ft.toLocaleString()}</td>`;
+      tb.appendChild(tr);
+    });
+  }
+  function renderYards(){
+    const tb = qs('#tbl-yards tbody'); tb.innerHTML='';
+    const list = (yardsData[state.subdivision]||[]);
+    list.forEach(y=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${state.subdivision}</td>
+        <td>${y.yard}</td>
+        <td>${y.track}</td>
+        <td class="mono">${y.length_ft.toLocaleString()}</td>
+        <td>${y.notes||''}</td>`;
+      tb.appendChild(tr);
+    });
+  }
+
+  // ===== Tabs =====
+  const tabs = qsa('.tab');
+  const viewCross = qs('#view-crossings');
+  const viewSid   = qs('#view-sidings');
+  const viewYard  = qs('#view-yards');
+  tabs.forEach(t=>t.addEventListener('click', ()=>{
+    tabs.forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const v = t.dataset.view;
+    viewCross.style.display = (v==='crossings') ? '' : 'none';
+    viewSid.style.display   = (v==='sidings') ? '' : 'none';
+    viewYard.style.display  = (v==='yards')   ? '' : 'none';
+  }));
+
+  // ===== Apply / Print / Download =====
+  qs('#apply').addEventListener('click', applyAll);
+  qs('#printBtn').addEventListener('click', ()=>window.print());
+  function buildSnapshotHTML(){
+    // Clone current HTML and inject current state into #embedded_state
+    const doc = document.documentElement.cloneNode(true);
+    const stateScript = doc.querySelector('#embedded_state');
+    if(stateScript){ stateScript.textContent = JSON.stringify(state, null, 2); }
+    const html = '<!DOCTYPE html>\n' + doc.outerHTML;
+    const blob = new Blob([html], {type:'text/html'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const sub = (state.subdivision||'All').replace(/\s+/g,'_');
+    const ts = new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+    a.href = url; a.download = `RAILCORE_Crossing_App_v3_5_${sub}_${ts}.html`; a.click();
+    URL.revokeObjectURL(url);
+  }
+  qs('#downloadBtn').addEventListener('click', buildSnapshotHTML);
+
+  // Bind radios & lock
+  qsa('input[name="showMode"]').forEach(r=>r.addEventListener('change', applyAll));
+  qs('#lockManual').addEventListener('change', applyAll);
+
+  // ===== Init =====
+  function init(){
+    populateSubdivisions();
+    if(state.subdivision) subdivSel.value = state.subdivision;
+    distanceFeetInp.value = state.thresholdFt;
+    emgPhoneInp.value = state.emgPhone || '';
+    qs('#lockManual').checked = !!state.locked;
+    qsa('input[name="showMode"]').forEach(r=> r.checked = (r.value===state.showMode));
+    applyAll();
+  }
+  init();
+
+  // ===== Silent Update Check =====
+  function checkForUpdate(){
+    const newer = (location.hash||'').includes('update');
+    if(newer){
+      qs('#updateBackdrop').style.display='flex';
+    }
+  }
+  setTimeout(checkForUpdate, 800);
+  qs('#closeUpdate').addEventListener('click', ()=> qs('#updateBackdrop').style.display='none');
+  </script>
+</body>
+</html>

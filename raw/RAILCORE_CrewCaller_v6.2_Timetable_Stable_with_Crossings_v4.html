@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>RAILCORE — Crew Caller v6.2 (Stable) + Timetable + Crossings v4</title>
+<style>
+  :root{
+    --bg:#f6f7fb;
+    --panel:#ffffff;
+    --ink:#0f172a;
+    --muted:#64748b;
+    --accent:#ff7a00; /* RAIL orange */
+    --steel:#2f4e6b;  /* CORE steel/graphite blue */
+    --grid:#e5e7eb;
+  }
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,Segoe UI,Roboto,Arial,sans-serif}
+  header{
+    display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+    padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--grid);
+    position:sticky;top:0;z-index:50;
+  }
+  .logo{font-weight:900;letter-spacing:.6px}
+  .logo .rail{color:var(--accent)}
+  .logo .core{color:var(--steel)}
+  .hdr-right{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .btn{border:1px solid var(--grid);background:var(--panel);padding:6px 10px;border-radius:8px;cursor:pointer}
+  .btn.primary{border-color:var(--accent);background:var(--accent);color:#fff}
+  .grid{display:grid;grid-template-columns: 2fr 1fr; gap:12px;padding:12px 16px}
+  .card{background:var(--panel);border:1px solid var(--grid);border-radius:12px;overflow:hidden}
+  .card h3{margin:0;padding:10px 12px;border-bottom:1px solid var(--grid);font-size:14px;color:var(--steel)}
+  .train-table{width:100%;border-collapse:collapse}
+  .train-table th,.train-table td{border-bottom:1px solid var(--grid);padding:8px 10px;text-align:left}
+  .train-table th{background:#f9fafb;font-weight:600}
+  .train-row{cursor:pointer}
+  .status{font-size:12px;border-radius:999px;padding:2px 6px;border:1px solid var(--grid);display:inline-block}
+  .status.green{border-color:#22c55e;color:#166534}
+  .status.yellow{border-color:#f59e0b;color:#92400e}
+  .status.gray{border-color:#94a3b8;color:#475569}
+
+  /* Stable mobile behavior: stack the two cards on small screens */
+  @media (max-width: 900px){
+    .grid{grid-template-columns: 1fr}
+  }
+
+  /* Full-screen modal sheet (stable v6.2 feel) */
+  .modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;z-index:100}
+  .modal.open{display:block}
+  .sheet{
+    position:fixed;left:0;right:0;bottom:0;top:0;background:#fff;
+    border-top-left-radius:0;border-top-right-radius:0; /* full screen */
+    box-shadow:0 -10px 30px rgba(0,0,0,.2);display:flex;flex-direction:column;
+  }
+  .sheet header{display:flex;justify-content:space-between;align-items:center;
+    padding:10px 14px;border-bottom:1px solid var(--grid)}
+  .tabs{display:flex;gap:8px;border-bottom:1px solid var(--grid);padding:8px 12px;background:#fff}
+  .tab{padding:6px 10px;border-radius:8px;border:1px solid var(--grid);cursor:pointer}
+  .tab.active{background:var(--steel);border-color:var(--steel);color:#fff}
+  .embed{display:none}
+  .embed.active{display:block}
+  .body{padding:12px 16px}
+  .actions{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--grid);background:#fff}
+  .actions .btn{flex:1;font-weight:600}
+
+  /* Timetable grid */
+  .tt-wrap{padding:10px 12px}
+  .tt-grid{width:100%;border-collapse:collapse}
+  .tt-grid th,.tt-grid td{border-bottom:1px solid var(--grid);padding:6px 8px;vertical-align:top}
+  .tt-grid thead th{background:#f9fafb;position:sticky;top:104px;z-index:1}
+  .tt-grid tr:nth-child(even) td{background:#fafafa}
+  .col-mp{width:70px;text-align:right;white-space:nowrap}
+  .col-station{width:320px}
+  .cp{font-weight:700}
+  .muted{color:var(--muted);font-size:12px}
+  .chip{display:inline-block;padding:2px 6px;border:1px solid var(--grid);border-radius:999px;font-size:12px;margin:0 4px 4px 0}
+  .chip.blue{border-color:var(--steel);color:var(--steel)}
+  .chip.orange{border-color:var(--accent);color:var(--accent)}
+  .chip.gray{border-color:#9aa3ac;color:#5f6b76}
+  .det-row{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin-top:8px}
+  .det-chip{border:1px dashed var(--steel);padding:4px 6px;border-radius:6px}
+
+  /* Crossings v4 (two-row ladder) */
+  .x-block{padding:8px 12px;border-bottom:1px solid var(--grid)}
+  .x-top{display:flex;justify-content:space-between;gap:10px}
+  .x-left{font-weight:600}
+  .x-arrow{opacity:.8}
+  .x-bottom{font-size:12px;color:var(--muted);margin-top:2px}
+  .bold{font-weight:800}
+
+  @media print{
+    header,.grid,.actions{display:none !important}
+    body{background:#fff}
+    .sheet{position:static;box-shadow:none}
+    .tt-grid thead th{top:0}
+    .tt-grid tr:nth-child(even) td{background:#fff}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="rail">RAIL</span><span class="core">CORE</span> — Crew Caller v6.2 (Stable)</div>
+  <div class="hdr-right">
+    <button class="btn" id="btnMore">More Choices ▾</button>
+    <button class="btn primary" id="btnPrint">Print</button>
+  </div>
+</header>
+
+<div class="grid">
+  <div class="card">
+    <h3>Train Lineup — Kansas City (KCY)</h3>
+    <table class="train-table" id="trainTable">
+      <thead><tr>
+        <th>Station</th><th>Date</th><th>Departure</th><th>Train ID</th><th>EN</th><th>CO</th><th>Status</th>
+      </tr></thead>
+      <tbody>
+        <tr class="train-row" data-train="Z420" data-sub="KC_SUB">
+          <td>Kansas City</td><td>2025-11-11</td><td>14:30</td>
+          <td><b>Z420</b></td><td>RW</td><td>AL</td><td><span class="status green">Ordered</span></td>
+        </tr>
+        <tr class="train-row" data-train="H721" data-sub="KC_SUB">
+          <td>Excelsior Springs</td><td>2025-11-11</td><td>16:05</td>
+          <td><b>H721</b></td><td>JD</td><td>CM</td><td><span class="status yellow">Delayed</span></td>
+        </tr>
+        <tr class="train-row" data-train="M845" data-sub="KC_SUB">
+          <td>Ottumwa</td><td>2025-11-11</td><td>18:40</td>
+          <td><b>M845</b></td><td>KL</td><td>SR</td><td><span class="status gray">Planned</span></td>
+        </tr>
+        <tr class="train-row" data-train="Q510" data-sub="KC_SUB">
+          <td>Chillicothe</td><td>2025-11-11</td><td>21:10</td>
+          <td><b>Q510</b></td><td>MB</td><td>JG</td><td><span class="status green">Ordered</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h3>Warnings & Taxi Tracker</h3>
+    <div class="body">
+      <div class="muted">No blocking issues. Taxi #14 → Excelsior Springs (ETD 15:25).</div>
+    </div>
+  </div>
+</div>
+
+<!-- Full-screen modal -->
+<div class="modal" id="modal">
+  <div class="sheet">
+    <header>
+      <div>
+        <div style="font-weight:800" id="mTrain">Train Z420</div>
+        <div class="muted" id="mSub">Subdivision: KC_SUB</div>
+      </div>
+      <button class="btn" id="mClose">Close ✕</button>
+    </header>
+    <div class="tabs">
+      <div class="tab active" data-tab="details">Details</div>
+      <div class="tab" data-tab="tt">Timetable</div>
+      <div class="tab" data-tab="cross">Crossings</div>
+      <div class="tab" data-tab="yard">Yard Tracks</div>
+    </div>
+
+    <!-- Details -->
+    <div class="embed active" id="tab-details">
+      <div class="body">
+        <div><b>Train ID:</b> <span id="kvId">Z420</span></div>
+        <div class="muted" style="margin-top:6px">This is the stable v6.2 modal. Use the tabs above to view Timetable or Crossings.</div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnOpenTT">Open Timetable</button>
+        <button class="btn primary" id="btnPrintModal">Print</button>
+        <button class="btn" id="btnClose1">Close</button>
+      </div>
+    </div>
+
+    <!-- Timetable -->
+    <div class="embed" id="tab-tt">
+      <div class="tt-wrap">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <div style="font-weight:700" id="ttTitle">KANSAS CITY SUBDIVISION</div>
+          <div class="muted">Effective <span id="ttEff">July 1, 2024</span></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin:8px 0 6px 0;flex-wrap:wrap">
+          <label>Search MP/Station:
+            <input type="text" id="ttSearch" placeholder="e.g., 414.1 or Chillicothe" />
+          </label>
+          <label>Rows/page:
+            <input type="number" id="ttRpp" min="10" max="200" value="36" style="width:70px"/>
+          </label>
+          <button class="btn" id="btnBackDetails">Return to Crew Caller</button>
+        </div>
+        <table class="tt-grid">
+          <thead>
+            <tr>
+              <th class="col-mp">MP</th>
+              <th class="col-station">Station / Control Point</th>
+              <th>Siding (ft)</th>
+              <th>Notes</th>
+              <th>Speeds</th>
+              <th>Flags</th>
+            </tr>
+          </thead>
+          <tbody id="ttBody"></tbody>
+        </table>
+        <div class="det-row" id="ttDet"></div>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="btnPrintTT">Print</button>
+        <button class="btn" id="btnClose2">Close</button>
+      </div>
+    </div>
+
+    <!-- Crossings v4 -->
+    <div class="embed" id="tab-cross">
+      <div class="body">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:700">Crossings — Layout D (v4)</div>
+          <button class="btn" id="btnPrintCross">Print</button>
+        </div>
+        <div id="crossList"></div>
+      </div>
+      <div class="actions">
+        <button class="btn" onclick="switchTab('details')">Back to Details</button>
+        <button class="btn" id="btnClose3">Close</button>
+      </div>
+    </div>
+
+    <!-- Yard Tracks (placeholder) -->
+    <div class="embed" id="tab-yard">
+      <div class="body">
+        <div style="font-weight:700">Yard Tracks — Placeholder</div>
+        <div class="muted">Ready to accept per-yard track lengths once provided.</div>
+      </div>
+      <div class="actions">
+        <button class="btn" onclick="switchTab('details')">Back to Details</button>
+        <button class="btn" id="btnClose4">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Minimal train set for demo
+const TRAINS = {
+  "Z420": {id:"Z420", sub:"KC_SUB"},
+  "H721": {id:"H721", sub:"KC_SUB"},
+  "M845": {id:"M845", sub:"KC_SUB"},
+  "Q510": {id:"Q510", sub:"KC_SUB"}
+};
+
+// Timetable dataset (KC_SUB from your pages)
+const DATA = {
+  "subdivisions": {
+    "KC_SUB": {
+      "title": "KANSAS CITY SUBDIVISION",
+      "effective": "July 1, 2024",
+      "stations": [
+        {"mp":302.8,"name":"Ottumwa","cp":false,"siding":0,"notes":"Yard limit to MP 305.0"},
+        {"mp":316.8,"name":"Blakesburg","cp":true,"siding":6360,"notes":"HBD/WILD at MP 318.8"},
+        {"mp":327.4,"name":"Moravia","cp":true,"siding":5790,"notes":"APNC Crossing @ 327.9"},
+        {"mp":327.9,"name":"APNC JCT","cp":true,"siding":0,"notes":"Automatic Interlocking"},
+        {"mp":350.4,"name":"Seymour","cp":true,"siding":12000,"notes":"Yard limit TWC begins"},
+        {"mp":355.6,"name":"Sewal","cp":true,"siding":6470,"notes":""},
+        {"mp":367.3,"name":"Powersville","cp":true,"siding":10200,"notes":""},
+        {"mp":381.3,"name":"Newtown","cp":true,"siding":10200,"notes":""},
+        {"mp":407.6,"name":"Laredo","cp":true,"siding":12058,"notes":"HBD/DED MP 414.1"},
+        {"mp":414.1,"name":"Chula","cp":true,"siding":0,"notes":""},
+        {"mp":423.0,"name":"Chillicothe","cp":true,"siding":5063,"notes":"HBD/DED MP 434.3"},
+        {"mp":432.5,"name":"Dawn","cp":true,"siding":0,"notes":""},
+        {"mp":443.2,"name":"Braymer","cp":true,"siding":4911,"notes":"HBD/DED MP 454.7"},
+        {"mp":456.8,"name":"Polo","cp":true,"siding":0,"notes":"UP Jct MP 464.1"},
+        {"mp":468.3,"name":"Lawson Jct","cp":true,"siding":0,"notes":"UP Jct MP 464.1"},
+        {"mp":476.1,"name":"Excelsior Springs","cp":true,"siding":0,"notes":""},
+        {"mp":481.5,"name":"Moseby Jct","cp":true,"siding":5050,"notes":""},
+        {"mp":489.2,"name":"Liberty","cp":true,"siding":5050,"notes":""},
+        {"mp":494.4,"name":"Birmingham","cp":true,"siding":0,"notes":""},
+        {"mp":494.6,"name":"Minneville","cp":true,"siding":0,"notes":""},
+        {"mp":497.1,"name":"Drawbridge","cp":true,"siding":0,"notes":"Manual Interlocking"},
+        {"mp":498.6,"name":"Freight Line Jct","cp":true,"siding":0,"notes":""},
+        {"mp":498.9,"name":"Joint Agency","cp":true,"siding":0,"notes":"Jct KCS / Airline Jct"}
+      ],
+      "detectors":[
+        {"mp":318.8,"type":"HBD/DED/WILD","id":"#318855"},
+        {"mp":345.9,"type":"HBD/DED","id":"#345955"},
+        {"mp":372.4,"type":"HBD/DED","id":"#372455"},
+        {"mp":391.7,"type":"HBD/DED","id":"#391755"},
+        {"mp":414.1,"type":"HBD/DED","id":"#414155"},
+        {"mp":434.3,"type":"HBD/DED","id":"#434355"},
+        {"mp":454.7,"type":"HBD/DED","id":"#454755"},
+        {"mp":464.1,"type":"HBD/DED","id":"MT1#485266 / MT2#485244"},
+        {"mp":485.2,"type":"HBD/DED","id":"#485244"}
+      ],
+      "rules":[
+        {"cat":"TrAM","from":302.8,"to":405.1,"disp":"25","text":"TrAM Area 1"},
+        {"cat":"TrAM","from":405.1,"to":498.8,"disp":"25","text":"TrAM Area 2"},
+        {"cat":"Key Train","from":473.8,"to":494.0,"disp":"40","text":"Key Train segment"},
+        {"cat":"Cold Weather","from":0,"to":999,"disp":"35","text":"Below –15°F"},
+        {"cat":"Cold Weather","from":0,"to":999,"disp":"30","text":"Below –22°F"},
+        {"cat":"Speed Test","from":307,"to":310,"disp":"","text":"Speed Test"},
+        {"cat":"Speed Test","from":490,"to":493,"disp":"","text":"Speed Test"}
+      ],
+      "speeds":{"freight":"See rules","passenger":"—"}
+    }
+  }
+};
+
+// Crossings demo data (shows auto vs manual override and two-row layout)
+const CROSSINGS = [
+  {mp: 345.6, road: "County Rd 2200E", total: 2180, buffer_per_end: 200, manual: null, note:"Auto buffer"},
+  {mp: 442.3, road: "State Hwy 6", total: 2100, buffer_per_end: 200, manual: 1650, note:"Manual override for maintenance window"},
+  {mp: 489.9, road: "Liberty Pkwy", total: 1900, buffer_per_end: 200, manual: null, note:"Auto buffer"}
+];
+
+// Helpers
+function switchTab(name){
+  document.querySelectorAll('.embed').forEach(e=>e.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelector('.tab[data-tab="'+name+'"]').classList.add('active');
+}
+
+// Modal wiring
+const modal = document.getElementById('modal');
+document.querySelectorAll('.train-row').forEach(row=>{
+  row.addEventListener('click', ()=>{
+    const id = row.getAttribute('data-train');
+    const sub = row.getAttribute('data-sub');
+    document.getElementById('mTrain').textContent = "Train " + id;
+    document.getElementById('mSub').textContent = "Subdivision: " + sub;
+    document.getElementById('kvId').textContent = id;
+    modal.classList.add('open');
+    switchTab('details');
+  });
+});
+document.getElementById('mClose').onclick = ()=>modal.classList.remove('open');
+document.getElementById('btnClose1').onclick = ()=>modal.classList.remove('open');
+document.getElementById('btnClose2').onclick = ()=>modal.classList.remove('open');
+document.getElementById('btnClose3').onclick = ()=>modal.classList.remove('open');
+document.getElementById('btnClose4').onclick = ()=>modal.classList.remove('open');
+document.getElementById('btnPrint').onclick = ()=>window.print();
+document.getElementById('btnPrintModal').onclick = ()=>window.print();
+
+// Details -> Timetable
+document.getElementById('btnOpenTT').onclick = ()=>switchTab('tt');
+document.getElementById('btnBackDetails').onclick = ()=>switchTab('details');
+document.getElementById('btnPrintTT').onclick = ()=>window.print();
+document.getElementById('btnPrintCross').onclick = ()=>window.print();
+
+// Timetable rendering
+const ttBody = document.getElementById('ttBody');
+const ttDet = document.getElementById('ttDet');
+const ttTitle = document.getElementById('ttTitle');
+const ttEff = document.getElementById('ttEff');
+const ttSearch = document.getElementById('ttSearch');
+const ttRpp = document.getElementById('ttRpp');
+let ttPage = 0, ttRows = 36, ttQuery = "", ttCurrent = "KC_SUB";
+ttSearch.oninput = (e)=>{ ttQuery = e.target.value.trim().toLowerCase(); ttPage=0; renderTT(); };
+ttRpp.onchange = (e)=>{ ttRows = Math.max(10, Math.min(200, parseInt(e.target.value||36))); ttPage=0; renderTT(); };
+
+function mpInRule(mp, r){ return mp >= r.from && mp <= r.to; }
+function buildFlags(mp, rules){
+  const flags = [];
+  rules.forEach(r=>{
+    if(mpInRule(mp,r)){
+      if(r.cat === "TrAM") flags.push(`<span class="chip blue">TrAM ${r.disp? r.disp+' mph':''}</span>`);
+      if(r.cat === "Cold Weather") flags.push(`<span class="chip gray">${r.text} ${r.disp? r.disp+' mph':''}</span>`);
+      if(r.cat === "Key Train") flags.push(`<span class="chip orange">Key Train ${r.disp? r.disp+' mph':''}</span>`);
+      if(r.cat === "Speed Test") flags.push(`<span class="chip gray">Speed Test</span>`);
+    }
+  });
+  return flags.join("");
+}
+
+function renderTT(){
+  const sub = DATA.subdivisions[ttCurrent];
+  if(!sub) return;
+  ttTitle.textContent = sub.title || ttCurrent;
+  ttEff.textContent = sub.effective || "";
+
+  let rows = sub.stations.slice().sort((a,b)=>a.mp-b.mp);
+  if(ttQuery){
+    rows = rows.filter(r=> (""+r.mp).includes(ttQuery) || (r.name||"").toLowerCase().includes(ttQuery) || (r.notes||"").toLowerCase().includes(ttQuery));
+  }
+  const pageRows = rows; // full list; stabilizing without pagination to keep width consistent
+
+  ttBody.innerHTML = "";
+  pageRows.forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="col-mp">${r.mp.toFixed(1)}</td>
+      <td class="col-station"><span class="${r.cp?'cp':''}">${r.name}${r.cp?' #':''}</span></td>
+      <td>${r.siding? r.siding.toLocaleString(): ''}</td>
+      <td>${r.notes? '<span class="muted">'+r.notes+'</span>': ''}</td>
+      <td><div class="muted">Freight: ${sub.speeds.freight||'—'}<br/>Passenger: ${sub.speeds.passenger||'—'}</div></td>
+      <td>${buildFlags(r.mp, sub.rules)}</td>
+    `;
+    ttBody.appendChild(tr);
+  });
+
+  ttDet.innerHTML = "";
+  sub.detectors.forEach(d=>{
+    const chip = document.createElement('div'); chip.className='det-chip';
+    chip.textContent = `MP ${d.mp.toFixed(1)} — ${d.type} ${d.id}`;
+    ttDet.appendChild(chip);
+  });
+}
+renderTT();
+
+// Crossings v4 render (two-row blocks with arrow and bold override logic)
+function calcUsable(total, buf){ return Math.max(0, total - (buf*2)); }
+function renderCrossings(){
+  const host = document.getElementById('crossList');
+  host.innerHTML = "";
+  CROSSINGS.forEach(x=>{
+    const auto = calcUsable(x.total, x.buffer_per_end);
+    const use = (x.manual && x.manual>0) ? x.manual : auto;
+    const isManual = (x.manual && x.manual>0);
+    const div = document.createElement('div'); div.className = 'x-block';
+    const usableText = isManual ? `<span class="bold">${use.toLocaleString()} ft</span>` : `${use.toLocaleString()} ft`;
+    div.innerHTML = `
+      <div class="x-top">
+        <div class="x-left">MP ${x.mp.toFixed(1)} — ${x.road}</div>
+        <div class="x-arrow">➤ Usable ${usableText}</div>
+      </div>
+      <div class="x-bottom">
+        Buffer ${x.buffer_per_end.toLocaleString()} ft per end • ${isManual ? 'Manual override applied' : 'Auto'}
+        ${x.note ? ' • '+x.note : ''}
+      </div>
+    `;
+    host.appendChild(div);
+  });
+}
+renderCrossings();
+
+// Tab wiring
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    const name = tab.getAttribute('data-tab');
+    switchTab(name);
+  });
+});
+
+</script>
+</body>
+</html>

@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RAILCORE Crossing App v3.5 — Offline</title>
+<style>
+  /* ====== Base / Theme ====== */
+  :root{
+    --rail-orange: #FF6600;
+    --rail-steel: #2F3E4F;
+    --metal-1:#1f2a34;
+    --metal-2:#0f1317;
+    --metal-3:#3a4b58;
+    --panel:#0e151b;
+    --text:#e7eef5;
+    --text-dim:#aec0cf;
+    --border:#5f7486;
+    --accent:#9fb5c7;
+    --row-alt:#101820;
+    --row:#0c1319;
+  }
+  html,body{
+    margin:0;
+    height:100%;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.08)),
+      radial-gradient(1200px 500px at 50% -100px, rgba(255,255,255,0.05), transparent 70%),
+      linear-gradient(135deg, var(--metal-1), var(--metal-2));
+    color:var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+  }
+  .app{
+    max-width: 1200px;
+    margin: 24px auto;
+    padding: 16px 20px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.06));
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  /* Header with dual-color logo and date/time */
+  .header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding-bottom:12px;
+    border-bottom:1px solid var(--border);
+  }
+  .logo{
+    display:flex;
+    align-items:baseline;
+    font-weight:900;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+  }
+  .logo .rail{ color: var(--rail-orange); font-size: 28px; }
+  .logo .core{ color: var(--rail-steel); font-size: 28px; margin-left:2px; }
+  .subtitle{ color: var(--text-dim); font-size:13px; margin-top:2px; }
+  .datetime{ color: var(--text-dim); font-size:12px; text-align:right; }
+  /* Filters panel */
+  .filters{
+    margin-top:16px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.08));
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:12px;
+  }
+  .filters-row{
+    display:grid;
+    grid-template-columns: repeat(6, minmax(0,1fr));
+    gap:10px;
+  }
+  .filters-row + .filters-row{ margin-top:10px; }
+  label{
+    font-size:12px;
+    color:var(--text-dim);
+    display:block;
+    margin-bottom:4px;
+  }
+  select, input{
+    width:100%;
+    padding:8px 10px;
+    background:#0b1217;
+    color:var(--text);
+    border:1px solid var(--border);
+    border-radius:6px;
+    outline:none;
+  }
+  .btn{
+    padding:10px 14px;
+    border:1px solid var(--border);
+    background: linear-gradient(180deg, #19232b, #0f161c);
+    color:var(--text);
+    border-radius:6px;
+    cursor:pointer;
+  }
+  .btn:hover{ filter:brightness(1.08); }
+  .btn.orange{ border-color: #ff8a33; }
+  /* Tabs */
+  .tabs{
+    margin-top:16px;
+    border-bottom:1px solid var(--border);
+    display:flex; gap:6px; flex-wrap:wrap;
+  }
+  .tab{
+    padding:10px 14px;
+    border:1px solid var(--border);
+    border-bottom:none;
+    border-radius:8px 8px 0 0;
+    background: linear-gradient(180deg, #1a242d, #111820);
+    color:var(--text);
+    cursor:pointer;
+    font-weight:600;
+    font-size:14px;
+  }
+  .tab.active{
+    background: linear-gradient(180deg, #223140, #121920);
+  }
+  .view{
+    border:1px solid var(--border);
+    border-top:none;
+    border-radius:0 8px 8px 8px;
+    padding:0;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.07));
+    overflow:hidden;
+  }
+  /* Tables */
+  table{
+    width:100%;
+    border-collapse:separate;
+    border-spacing:0;
+  }
+  thead th{
+    text-align:left;
+    padding:10px 12px;
+    background: var(--metal-3);
+    color:#fff;
+    font-size:12px;
+    position:sticky; top:0; z-index:1;
+    border-bottom:1px solid var(--border);
+  }
+  tbody td{
+    padding:10px 12px;
+    border-bottom:1px solid rgba(255,255,255,0.06);
+    font-size:13px;
+  }
+  tbody tr:nth-child(odd){ background: var(--row); }
+  tbody tr:nth-child(even){ background: var(--row-alt); }
+  tbody tr:hover{ filter:brightness(1.05); }
+  .thin-border{
+    border:1px solid var(--border);
+    border-radius:6px;
+  }
+  .viewshell{ padding:12px; }
+  .grid-two{
+    display:grid; grid-template-columns: 1.5fr 1fr; gap:12px;
+  }
+  .panel{
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:12px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.08));
+  }
+  .muted{ color:var(--text-dim); font-size:13px; }
+  /* Update popup */
+  .popup-backdrop{
+    position:fixed; inset:0; display:none;
+    background: rgba(0,0,0,0.55);
+    align-items:center; justify-content:center; z-index:9999;
+  }
+  .popup{
+    width: min(420px, 92vw);
+    background: linear-gradient(180deg, #1a242d, #0e1419);
+    border:1px solid var(--border);
+    border-radius:10px;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+    padding:16px;
+    text-align:center;
+  }
+  .popup h3{
+    margin:0 0 8px 0;
+    font-size:18px;
+    letter-spacing:0.2px;
+  }
+  .popup p{ margin:0 0 14px 0; color:var(--text-dim); }
+  .popup .close-btn{
+    display:inline-block; padding:8px 16px;
+    border:1px solid #65798a;
+    border-radius:6px;
+    background: linear-gradient(180deg, #202b35, #172129);
+    color:#e7eef5; cursor:pointer;
+  }
+  /* Footer note */
+  .footer{
+    margin-top:10px;
+    text-align:center;
+    color:var(--text-dim);
+    font-size:12px;
+  }
+</style>
+</head>
+<body>
+  <div class="app" id="app-root">
+    <div class="header">
+      <div>
+        <div class="logo">
+          <div class="rail">RAIL</div><div class="core">CORE</div>
+        </div>
+        <div class="subtitle">Crossing App v3.5 — Full Integration Build (Offline)</div>
+      </div>
+      <div class="datetime" id="dt"></div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters">
+      <div class="filters-row">
+        <div>
+          <label>Subdivision</label>
+          <select id="subdivision"></select>
+        </div>
+        <div>
+          <label>Yard</label>
+          <select id="yard"></select>
+        </div>
+        <div>
+          <label>City</label>
+          <input id="city" placeholder="e.g., Davenport">
+        </div>
+        <div>
+          <label>Road</label>
+          <input id="road" placeholder="e.g., 5th Ave">
+        </div>
+        <div>
+          <label>Protection</label>
+          <select id="protection">
+            <option value="">(any)</option>
+            <option>Gates</option>
+            <option>Lights</option>
+            <option>Passive</option>
+          </select>
+        </div>
+        <div>
+          <label>&nbsp;</label>
+          <button class="btn orange" id="applyFilters">Apply Filters</button>
+        </div>
+      </div>
+      <div class="filters-row">
+        <div>
+          <label>Latitude Min</label>
+          <input id="latMin" placeholder="min">
+        </div>
+        <div>
+          <label>Latitude Max</label>
+          <input id="latMax" placeholder="max">
+        </div>
+        <div>
+          <label>Longitude Min</label>
+          <input id="lonMin" placeholder="min">
+        </div>
+        <div>
+          <label>Longitude Max</label>
+          <input id="lonMax" placeholder="max">
+        </div>
+        <div>
+          <label>Ref. Milepost</label>
+          <input id="refMP" placeholder="e.g., 210.5">
+        </div>
+        <div>
+          <label>Distance (mi)</label>
+          <input id="refDist" placeholder="e.g., 10">
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs" id="tabs">
+      <div class="tab active" data-view="list">Crossings List</div>
+      <div class="tab" data-view="ladder">Distances Ladder</div>
+      <div class="tab" data-view="about">About / Metadata</div>
+    </div>
+    <div class="view">
+      <!-- Crossings List -->
+      <div class="viewshell" id="view-list">
+        <table class="thin-border" id="tbl-crossings">
+          <thead>
+            <tr>
+              <th>Subdivision</th>
+              <th>MP</th>
+              <th>City</th>
+              <th>Road</th>
+              <th>Protection</th>
+              <th>Lat</th>
+              <th>Lon</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <!-- Distances Ladder -->
+      <div class="viewshell" id="view-ladder" style="display:none">
+        <div class="grid-two">
+          <div class="panel">
+            <div class="muted">Ladder near <span id="ladder-ref">MP —</span> (± distance)</div>
+            <table class="thin-border" id="tbl-ladder">
+              <thead>
+                <tr>
+                  <th>MP</th>
+                  <th>Δ miles</th>
+                  <th>Subdivision</th>
+                  <th>City</th>
+                  <th>Road</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="panel">
+            <div style="font-weight:700; margin-bottom:6px;">Quick Tips</div>
+            <ul class="muted">
+              <li>Set <b>Ref. Milepost</b> and <b>Distance</b>, then click <b>Apply Filters</b> to refresh the ladder.</li>
+              <li>All filters also reduce the ladder list.</li>
+              <li>North &amp; South mileposts on sidings should be provided in the master file and will appear in future v3.6.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <!-- About / Metadata -->
+      <div class="viewshell" id="view-about" style="display:none">
+        <div class="panel">
+          <h3 style="margin:0 0 6px 0;">About this build</h3>
+          <div class="muted">
+            RAILCORE Crossing App v3.5 — metallic rail-themed UI, dual-color logo,
+            alternating row shading, thin metallic borders, and embedded offline data.
+          </div>
+          <div style="margin-top:10px;">
+            <b>Embedded sources (demo stubs, replace with full files when ready):</b>
+            <ul class="muted">
+              <li><code>CPKC_Subdivision_Structure_FULL_FINAL.xlsx</code> (parsed &amp; cached to JSON in app)</li>
+              <li><code>LayoutD_Public_Crossings_CPKC_KC_CHI_LIGHT.csv</code></li>
+              <li><code>Distances_Ladder.csv</code></li>
+            </ul>
+          </div>
+          <div style="margin-top:10px;">
+            <button class="btn" id="btnExport">Export current filtered list (CSV)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">© RAILCORE — Demo offline build v3.5. Theme: metallic rail texture with subtle depth.</div>
+  </div>
+
+  <!-- Update popup -->
+  <div class="popup-backdrop" id="updateBackdrop" role="dialog" aria-modal="true">
+    <div class="popup" role="document">
+      <h3>Update Check</h3>
+      <p id="updateMsg">You're on v3.5. No newer version found.</p>
+      <button class="close-btn" id="closeUpdate">Close</button>
+    </div>
+  </div>
+
+  <!-- Embedded demo CSVs (replace with real content for full deployment) -->
+  <script type="text/csv" id="csv_crossings">
+Subdivision,MP,City,Road,Protection,Lat,Lon
+Marquette,210.3,Dubuque,5th Ave,Gates,42.5001,-90.6667
+Marquette,214.9,East Dubuque,Main St,Lights,42.4945,-90.6420
+Davenport,12.7,Davenport,Locust St,Passive,41.5551,-90.5832
+Ottumwa,298.2,Ottumwa,Queen Ave,Gates,41.0242,-92.4085
+Bensenville,5.1,Franklin Park,25th Ave,Lights,41.9369,-87.8672
+  </script>
+
+  <script type="text/csv" id="csv_ladder">
+MP,Subdivision,City,Road
+210.1,Marquette,Dubuque,4th Ave
+210.3,Marquette,Dubuque,5th Ave
+211.0,Marquette,Dubuque,North St
+214.9,Marquette,East Dubuque,Main St
+12.7,Davenport,Davenport,Locust St
+298.2,Ottumwa,Ottumwa,Queen Ave
+5.1,Bensenville,Franklin Park,25th Ave
+  </script>
+
+  <script type="application/json" id="json_subdivisions">
+  {
+    "Marquette": {"yards": ["Dubuque Yard","East Dubuque Yard"], "mp_min": 150.0, "mp_max": 300.0},
+    "Davenport": {"yards": ["Nahant Yard"], "mp_min": 0.0, "mp_max": 40.0},
+    "Ottumwa": {"yards": ["Ottumwa Yard"], "mp_min": 250.0, "mp_max": 350.0},
+    "Bensenville": {"yards": ["Bensenville"], "mp_min": 0.0, "mp_max": 20.0}
+  }
+  </script>
+
+  <script>
+    // ===== Utilities =====
+    const qs = (s, el=document)=>el.querySelector(s);
+    const qsa = (s, el=document)=>Array.from(el.querySelectorAll(s));
+
+    function setDateTime(){
+      const d = new Date();
+      qs('#dt').textContent = d.toLocaleString();
+    }
+    setInterval(setDateTime, 1000); setDateTime();
+
+    function parseCSV(text){
+      // modest CSV parser (handles quotes and commas inside quotes)
+      const rows = [];
+      let row = [], cell = '', inQuotes = false;
+      for(let i=0;i<text.length;i++){
+        const c = text[i], n = text[i+1];
+        if(c === '"' ){
+          if(inQuotes && n === '"'){ cell += '"'; i++; }
+          else { inQuotes = !inQuotes; }
+        } else if(c === ',' && !inQuotes){
+          row.push(cell); cell='';
+        } else if((c === '\n' || c === '\r') && !inQuotes){
+          if(cell.length || row.length){ row.push(cell); rows.push(row); row=[]; cell=''; }
+          if(c === '\r' && n === '\n') i++;
+        } else {
+          cell += c;
+        }
+      }
+      if(cell.length || row.length){ row.push(cell); rows.push(row); }
+      const headers = rows.shift() || [];
+      return rows.filter(r => r.length && r.some(x=>String(x).trim()!==''))
+                 .map(r => Object.fromEntries(headers.map((h,idx)=>[h.trim(), (r[idx]??'').trim()])));
+    }
+
+    function downloadCSV(filename, rows){
+      const headers = Object.keys(rows[0] || {});
+      const lines = [headers.join(',')].concat(rows.map(r=>headers.map(h=>{
+        const v = r[h] ?? '';
+        return (v.includes(',')||v.includes('"')||v.includes('\n')) ? '"' + v.replace(/"/g,'""') + '"' : v;
+      }).join(',')));
+      const blob = new Blob([lines.join('\n')], {type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ===== Data Load (embedded demo) =====
+    const crossings = parseCSV(qs('#csv_crossings').textContent.trim());
+    const ladderRaw = parseCSV(qs('#csv_ladder').textContent.trim());
+    const subdivisionsMeta = JSON.parse(qs('#json_subdivisions').textContent);
+
+    // Populate Subdivision and Yard selectors
+    const subdivSel = qs('#subdivision');
+    const yardSel = qs('#yard');
+
+    function refreshSubdivisionOptions(){
+      subdivSel.innerHTML = '<option value="">(any)</option>';
+      Object.keys(subdivisionsMeta).sort().forEach(sub=>{
+        const opt = document.createElement('option'); opt.value=sub; opt.textContent=sub;
+        subdivSel.appendChild(opt);
+      });
+    }
+    function refreshYardOptions(){
+      yardSel.innerHTML = '<option value="">(any)</option>';
+      const sub = subdivSel.value;
+      const yards = (sub && subdivisionsMeta[sub]) ? (subdivisionsMeta[sub].yards||[]) : [];
+      yards.forEach(y=>{
+        const opt = document.createElement('option'); opt.value=y; opt.textContent=y;
+        yardSel.appendChild(opt);
+      });
+    }
+    refreshSubdivisionOptions();
+    refreshYardOptions();
+    subdivSel.addEventListener('change', refreshYardOptions);
+
+    // ===== Filters / Apply =====
+    function getFilters(){
+      return {
+        subdivision: subdivSel.value.trim(),
+        yard: yardSel.value.trim(), // currently informational; future versions link yards to lat/lon windows
+        city: qs('#city').value.trim().toLowerCase(),
+        road: qs('#road').value.trim().toLowerCase(),
+        protection: qs('#protection').value.trim(),
+        latMin: parseFloat(qs('#latMin').value),
+        latMax: parseFloat(qs('#latMax').value),
+        lonMin: parseFloat(qs('#lonMin').value),
+        lonMax: parseFloat(qs('#lonMax').value),
+        refMP: parseFloat(qs('#refMP').value),
+        refDist: parseFloat(qs('#refDist').value)
+      };
+    }
+
+    function applyFilters(){
+      const f = getFilters();
+      // Filter crossings list
+      const rows = crossings.filter(r=>{
+        if(f.subdivision && r.Subdivision !== f.subdivision) return false;
+        if(f.city && !String(r.City||'').toLowerCase().includes(f.city)) return false;
+        if(f.road && !String(r.Road||'').toLowerCase().includes(f.road)) return false;
+        if(f.protection && String(r.Protection||'') !== f.protection) return false;
+        const lat = parseFloat(r.Lat), lon = parseFloat(r.Lon);
+        if(!isNaN(f.latMin) && !(lat >= f.latMin)) return false;
+        if(!isNaN(f.latMax) && !(lat <= f.latMax)) return false;
+        if(!isNaN(f.lonMin) && !(lon >= f.lonMin)) return false;
+        if(!isNaN(f.lonMax) && !(lon <= f.lonMax)) return false;
+        // yard filter placeholder (future: spatial window per yard)
+        return true;
+      });
+
+      renderCrossings(rows);
+
+      // Build ladder subset
+      let ladder = ladderRaw.slice();
+      if(!isNaN(f.refMP) && !isNaN(f.refDist)){
+        ladder = ladder.filter(r=>{
+          const mp = parseFloat(r.MP);
+          return Math.abs(mp - f.refMP) <= f.refDist;
+        });
+        qs('#ladder-ref').textContent = `MP ${f.refMP.toFixed(2)} ± ${f.refDist.toFixed(2)} mi`;
+      } else {
+        qs('#ladder-ref').textContent = 'MP —';
+      }
+      ladder = ladder.filter(r=>{
+        if(f.subdivision && r.Subdivision !== f.subdivision) return false;
+        if(f.city && !String(r.City||'').toLowerCase().includes(f.city)) return false;
+        if(f.road && !String(r.Road||'').toLowerCase().includes(f.road)) return false;
+        return true;
+      });
+      renderLadder(ladder);
+    }
+
+    function renderCrossings(rows){
+      const tb = qs('#tbl-crossings tbody');
+      tb.innerHTML = '';
+      rows.forEach(r=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${r.Subdivision||''}</td>
+          <td>${r.MP||''}</td>
+          <td>${r.City||''}</td>
+          <td>${r.Road||''}</td>
+          <td>${r.Protection||''}</td>
+          <td>${r.Lat||''}</td>
+          <td>${r.Lon||''}</td>
+        `;
+        tb.appendChild(tr);
+      });
+    }
+
+    function renderLadder(rows){
+      const tb = qs('#tbl-ladder tbody');
+      tb.innerHTML='';
+      rows
+        .map(r => ({...r, MP: parseFloat(r.MP)}))
+        .sort((a,b)=>a.MP-b.MP)
+        .forEach((r, idx, arr)=>{
+          const ref = parseFloat(qs('#refMP').value);
+          let delta = '';
+          if(!isNaN(ref) && !isNaN(r.MP)) delta = (r.MP - ref).toFixed(2);
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${isNaN(r.MP)?'':r.MP.toFixed(2)}</td>
+            <td>${delta}</td>
+            <td>${r.Subdivision||''}</td>
+            <td>${r.City||''}</td>
+            <td>${r.Road||''}</td>
+          `;
+          tb.appendChild(tr);
+        });
+    }
+
+    qs('#applyFilters').addEventListener('click', applyFilters);
+
+    // Default render
+    applyFilters();
+
+    // ===== Tabs =====
+    const tabEls = qsa('.tab');
+    const views = {
+      list: qs('#view-list'),
+      ladder: qs('#view-ladder'),
+      about: qs('#view-about')
+    };
+    tabEls.forEach(t=>{
+      t.addEventListener('click', ()=>{
+        tabEls.forEach(x=>x.classList.remove('active'));
+        t.classList.add('active');
+        const v = t.dataset.view;
+        Object.keys(views).forEach(k=>{
+          views[k].style.display = (k===v) ? '' : 'none';
+        });
+      });
+    });
+
+    // ===== Export current filtered list (from currently rendered table) =====
+    qs('#btnExport')?.addEventListener('click', ()=>{
+      const headers = qsa('#tbl-crossings thead th').map(th=>th.textContent.trim());
+      const rows = qsa('#tbl-crossings tbody tr').map(tr=>{
+        const tds = qsa('td', tr).map(td=>td.textContent);
+        const obj = {}; headers.forEach((h, i)=>obj[h]=tds[i]||''); return obj;
+      });
+      if(rows.length===0){ alert('No rows to export.'); return; }
+      downloadCSV('RAILCORE_Crossings_Export.csv', rows);
+    });
+
+    // ===== Update Check (behind the scenes) =====
+    const CURRENT_VERSION = '3.5.0';
+    // In an offline demo, we'll simulate a check. To test popup: add "#update" to the URL.
+    function checkForUpdate(){
+      const hash = location.hash || '';
+      const newerAvailable = hash.includes('update'); // only show if user opts to test
+      if(newerAvailable){
+        qs('#updateMsg').textContent = 'A newer version (3.6.0) is available. Visit your deployment channel to update.';
+        qs('#updateBackdrop').style.display = 'flex';
+      } else {
+        // Optionally stay silent; popup exists and can be triggered as needed.
+      }
+    }
+    setTimeout(checkForUpdate, 800); // "behind the scenes"
+
+    qs('#closeUpdate').addEventListener('click', ()=>{
+      qs('#updateBackdrop').style.display = 'none';
+    });
+
+  </script>
+</body>
+</html>

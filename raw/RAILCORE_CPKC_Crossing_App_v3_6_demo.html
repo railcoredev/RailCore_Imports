@@ -1,0 +1,348 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>RAILCORE CPKC Worker App v3.6 — KC Sub Demo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    :root {
+      --bg-main: #0c1117;
+      --bg-card: #161b22;
+      --bg-tab: #11151c;
+      --border-soft: #262c36;
+      --rail-orange: #ff6600;
+      --rail-steel: #2f3e4f;
+      --text-main: #f5f7fb;
+      --text-muted: #9aa4b5;
+      --accent-btn: #ff7a1a;
+      --accent-btn-text: #ffffff;
+      --accent-distance: #f0f4ff;
+      --dot-text: #b7c0ce;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    }
+    body {
+      background: radial-gradient(circle at top right, #1d2836 0, #05070b 55%, #020308 100%);
+      color: var(--text-main);
+      padding: 12px;
+    }
+    .app-frame {
+      max-width: 420px;
+      margin: 0 auto;
+      background: linear-gradient(145deg, #10151f, #090c12);
+      border-radius: 18px;
+      border: 1px solid #242a35;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.65);
+      overflow: hidden;
+    }
+    .app-inner {
+      padding: 14px 14px 18px;
+      height: 720px;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+    }
+    .header {
+      padding-bottom: 10px;
+    }
+    .logo-line {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      font-size: 18px;
+      text-transform: uppercase;
+    }
+    .logo-line .rail {
+      color: var(--rail-orange);
+    }
+    .logo-line .core {
+      color: var(--rail-steel);
+    }
+    .header-subtitle {
+      margin-top: 2px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.17em;
+      color: var(--text-muted);
+    }
+    .field-label {
+      margin-top: 10px;
+      margin-bottom: 4px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+    }
+    .subdivision-select {
+      width: 100%;
+      background: var(--bg-card);
+      border-radius: 9px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-soft);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+    }
+    .subdivision-select span {
+      color: var(--text-main);
+    }
+    .subdivision-select .chevron {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+    .tabs {
+      margin-top: 12px;
+      display: flex;
+      background: var(--bg-tab);
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      overflow: hidden;
+    }
+    .tab {
+      flex: 1;
+      padding: 8px 4px;
+      text-align: center;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+      border-right: 1px solid rgba(255,255,255,0.02);
+    }
+    .tab:last-child {
+      border-right: none;
+    }
+    .tab.active {
+      background: #02060d;
+      color: var(--text-main);
+      font-weight: 600;
+    }
+    .sticky-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      margin-top: 10px;
+      padding: 10px 10px 8px;
+      background: linear-gradient(180deg, #101621 0, #090d14 45%, #05070d 100%);
+      border-radius: 10px;
+      border: 1px solid #262c36;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+    }
+    .sticky-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .sticky-input {
+      flex: 1;
+      background: #050810;
+      border-radius: 7px;
+      padding: 6px 8px 4px;
+      border: 1px solid #2a3240;
+    }
+    .sticky-input label {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 2px;
+    }
+    .sticky-input input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      font-size: 13px;
+    }
+    .apply-btn {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      background: var(--accent-btn);
+      color: var(--accent-btn-text);
+      font-weight: 700;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.4), 0 9px 20px rgba(255,122,26,0.45);
+      white-space: nowrap;
+    }
+    .apply-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 5px 14px rgba(255,122,26,0.35);
+    }
+    .emergency-line {
+      margin-top: 6px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--text-muted);
+    }
+    .results-header {
+      margin-top: 14px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--text-muted);
+      border-bottom: 1px solid #1f2530;
+      padding-bottom: 6px;
+    }
+    .results-header span {
+      color: var(--text-main);
+    }
+    .results-list {
+      margin-top: 8px;
+      padding-bottom: 20px;
+    }
+    .pair-block {
+      padding: 8px 2px 12px;
+    }
+    .crossing-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+      color: var(--text-main);
+    }
+    .crossing-main {
+      font-weight: 600;
+    }
+    .crossing-sub {
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .distance-line {
+      margin-top: 4px;
+      padding-left: 16px;
+      font-size: 12px;
+      color: var(--accent-distance);
+    }
+    .distance-line span.arrow {
+      margin-right: 4px;
+    }
+    .pair-block + .pair-block {
+      border-top: 1px dashed #202634;
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-frame">
+    <div class="app-inner">
+      <header class="header">
+        <div class="logo-line">
+          <span class="rail">RAIL</span><span class="core">CORE</span>
+        </div>
+        <div class="header-subtitle">CPKC WORKER APP v3.6 — KC SUB</div>
+
+        <div class="field-label">Subdivision</div>
+        <div class="subdivision-select">
+          <span>Kansas City Subdivision</span>
+          <span class="chevron">▾</span>
+        </div>
+
+        <div class="tabs">
+          <div class="tab active">Crossings</div>
+          <div class="tab">Sidings</div>
+          <div class="tab">Yards</div>
+        </div>
+      </header>
+
+      <section class="sticky-bar">
+        <div class="sticky-row">
+          <div class="sticky-input">
+            <label for="dist">Distance (ft)</label>
+            <input id="dist" type="number" value="5500">
+          </div>
+          <div class="sticky-input">
+            <label for="buf">Buffer (ft)</label>
+            <input id="buf" type="number" value="400">
+          </div>
+          <button class="apply-btn">Apply</button>
+        </div>
+        <div class="emergency-line">
+          National Crossing Emergency 1-800-XXX-XXXX
+        </div>
+      </section>
+
+      <section class="results">
+        <div class="results-header">
+          Crossings — <span>Kansas City Subdivision</span>
+        </div>
+
+        <div class="results-list">
+
+          <!-- Pair 1 -->
+          <div class="pair-block">
+            <div class="crossing-line">
+              <div>
+                <div class="crossing-main">MP 8.5 — KANSAS AVE — Kansas Ave</div>
+                <div class="crossing-sub">GATES — DOT#661234E</div>
+              </div>
+            </div>
+            <div class="distance-line">
+              <span class="arrow">↓</span>7,920 ft
+            </div>
+            <div class="crossing-line" style="margin-top: 4px;">
+              <div>
+                <div class="crossing-main">MP 10.1 — TURLEY RD — Turley Rd</div>
+                <div class="crossing-sub">FLASHERS — DOT#661567A</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pair 2 -->
+          <div class="pair-block">
+            <div class="crossing-line">
+              <div>
+                <div class="crossing-main">MP 12.7 — 155TH ST — 155th St</div>
+                <div class="crossing-sub">GATES — DOT#661892J</div>
+              </div>
+            </div>
+            <div class="distance-line">
+              <span class="arrow">↓</span>9,024 ft
+            </div>
+            <div class="crossing-line" style="margin-top: 4px;">
+              <div>
+                <div class="crossing-main">MP 14.4 — HOLLIDAY RD — Holliday Rd</div>
+                <div class="crossing-sub">GATES — DOT#662013P</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pair 3 -->
+          <div class="pair-block">
+            <div class="crossing-line">
+              <div>
+                <div class="crossing-main">MP 17.2 — KILL CREEK RD — Kill Creek Rd</div>
+                <div class="crossing-sub">FLASHERS — DOT#662345F</div>
+              </div>
+            </div>
+            <div class="distance-line">
+              <span class="arrow">↓</span>8,712 ft
+            </div>
+            <div class="crossing-line" style="margin-top: 4px;">
+              <div>
+                <div class="crossing-main">MP 19.9 — CEDAR CREEK RD — Cedar Creek Rd</div>
+                <div class="crossing-sub">GATES — DOT#662578K</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </div>
+  </div>
+</body>
+</html>

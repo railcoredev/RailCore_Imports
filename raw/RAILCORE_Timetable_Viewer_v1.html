@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>RAILCORE — Timetable Viewer (Wireframe)</title>
+<style>
+  :root{
+    --bg:#f7f7f9;
+    --panel:#ffffff;
+    --ink:#111;
+    --muted:#666;
+    --accent:#ff7a00; /* RAIL orange */
+    --steel:#2f4e6b;  /* CORE steel/graphite blue */
+    --grid:#e5e7eb;
+  }
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,Segoe UI,Roboto,Arial,sans-serif;}
+  header{
+    display:flex;align-items:baseline;justify-content:space-between;
+    padding:12px 16px;border-bottom:1px solid var(--grid);background:var(--panel);position:sticky;top:0;z-index:10;
+  }
+  .logo{font-weight:800;letter-spacing:.5px}
+  .logo .rail{color:var(--accent)}
+  .logo .core{color:var(--steel)}
+  .hdr-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .btn{border:1px solid var(--grid);background:var(--panel);padding:6px 10px;border-radius:6px;cursor:pointer}
+  .btn.primary{border-color:var(--accent);color:#fff;background:var(--accent)}
+  .btn.ghost{border-color:transparent}
+  .bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--grid)}
+  select,input[type='text']{padding:6px 10px;border:1px solid var(--grid);border-radius:6px;background:#fff}
+  .layout{display:grid;grid-template-columns: 260px 1fr; gap:12px;padding:12px 16px}
+  .sidebar{background:var(--panel);border:1px solid var(--grid);border-radius:10px;padding:12px;position:sticky;top:64px;height:fit-content}
+  .sidebar h3{margin:.2rem 0 .6rem 0;font-size:13px;color:var(--steel)}
+  .sidebar label{display:flex;align-items:center;gap:8px;margin:6px 0}
+  .viewer{background:var(--panel);border:1px solid var(--grid);border-radius:10px;padding:0;overflow:hidden}
+  .viewer-head{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px;border-bottom:1px solid var(--grid)}
+  .viewer-title{font-weight:700}
+  .tt-grid{width:100%;border-collapse:collapse}
+  .tt-grid thead th{position:sticky;top:108px;background:var(--panel);z-index:5}
+  .tt-grid th,.tt-grid td{border-bottom:1px solid var(--grid);padding:6px 8px;vertical-align:top}
+  .tt-grid tr:nth-child(even) td{background:#fafafa}
+  .col-mp{width:70px;text-align:right;white-space:nowrap}
+  .col-station{width:320px}
+  .cp{font-weight:700}
+  .muted{color:var(--muted);font-size:12px}
+  .chip{display:inline-block;padding:2px 6px;border:1px solid var(--grid);border-radius:999px;font-size:12px;margin:0 4px 4px 0}
+  .chip.blue{border-color:var(--steel);color:var(--steel)}
+  .chip.orange{border-color:var(--accent);color:var(--accent)}
+  .chip.gray{border-color:#9aa3ac;color:#5f6b76}
+  .footer{padding:10px 14px;border-top:1px solid var(--grid);background:#fff}
+  .det-row{display:flex;gap:12px;flex-wrap:wrap;font-size:13px}
+  .det-chip{border:1px dashed var(--steel);padding:4px 6px;border-radius:6px}
+  .tabs{display:flex;gap:8px;border-bottom:1px solid var(--grid);padding:10px 12px;background:#fff;position:sticky;top:64px;z-index:9}
+  .tab{padding:6px 10px;border-radius:8px;border:1px solid var(--grid);background:#fff;cursor:pointer}
+  .tab.active{background:var(--steel);border-color:var(--steel);color:#fff}
+  .hidden{display:none}
+  .note{font-size:12px;color:var(--muted);margin-left:4px}
+  .right{float:right}
+  @media print{
+    header,.bar,.sidebar,.tabs,.footer,.hdr-right{display:none !important}
+    body{background:#fff}
+    .layout{display:block;padding:0}
+    .viewer{border:none}
+    .viewer-head{border:none;padding:0 0 6px 0}
+    .tt-grid thead th{top:0}
+    .tt-grid tr:nth-child(even) td{background:#fff}
+    .tt-grid th,.tt-grid td{padding:4px 6px;border-color:#000}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="rail">RAIL</span><span class="core">CORE</span> — Timetable Viewer</div>
+  <div class="hdr-right">
+    <button class="btn" id="btnPrev">⟵ Prev Page</button>
+    <button class="btn" id="btnNext">Next Page ⟶</button>
+    <button class="btn" id="btnPrint">Print</button>
+    <button class="btn" id="btnImport">Import JSON</button>
+  </div>
+</header>
+
+<div class="bar">
+  <label>Subdivision:
+    <select id="subSelector"></select>
+  </label>
+  <label>Search MP/Station:
+    <input type="text" id="searchBox" placeholder="e.g., 414.1 or Chillicothe"/>
+  </label>
+  <span class="note">Toggle layers in the left panel. Layout mimics your printed timetable (MP · Station/CP · Siding · Notes · Speeds · Flags).</span>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-view="timetable">Timetable</div>
+  <div class="tab" data-view="crossings">Crossings (print-ready)</div>
+  <div class="tab" data-view="yardtracks">Yard Tracks (print-ready)</div>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <h3>Layers</h3>
+    <label><input type="checkbox" id="layerDet" checked/> Show Detectors</label>
+    <label><input type="checkbox" id="layerTram" checked/> Show TrAM Areas</label>
+    <label><input type="checkbox" id="layerCold" checked/> Show Cold Weather</label>
+    <label><input type="checkbox" id="layerKey" checked/> Show Key Train</label>
+    <h3>Pagination</h3>
+    <label>Rows per page <input type="number" id="rowsPerPage" min="10" max="200" value="36" style="width:70px"/></label>
+    <div class="note">Use Prev/Next to flip pages for printing.</div>
+    <h3>Data</h3>
+    <div class="note">Use “Import JSON” to load another subdivision (same schema as demo).</div>
+  </aside>
+
+  <main class="viewer">
+    <div class="viewer-head">
+      <div class="viewer-title" id="titleBar">KANSAS CITY SUBDIVISION</div>
+      <div class="muted">Effective <span id="effDate">July 1, 2024</span></div>
+    </div>
+    <div id="view-timetable">
+      <table class="tt-grid" id="ttTable">
+        <thead>
+          <tr>
+            <th class="col-mp">MP</th>
+            <th class="col-station">Station / Control Point</th>
+            <th>Siding (ft)</th>
+            <th>Notes</th>
+            <th>Speeds</th>
+            <th>Flags</th>
+          </tr>
+        </thead>
+        <tbody id="ttBody"></tbody>
+      </table>
+      <div class="footer" id="detectorFooter"></div>
+    </div>
+
+    <div id="view-crossings" class="hidden" style="padding:12px 14px">
+      <h3>Crossings — Printable Sheet</h3>
+      <p class="muted">This is a print-ready view. Populate via JSON import or program feed. Default 200 ft per-end buffer; manual override shown bold.</p>
+      <table class="tt-grid" id="crossTable">
+        <thead>
+          <tr>
+            <th class="col-mp">MP</th>
+            <th>Road / Crossing ID</th>
+            <th>Buffer per End (ft)</th>
+            <th>Usable Distance (ft)</th>
+            <th>Manual Override</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="crossBody">
+          <tr><td colspan="6" class="muted">No crossings loaded yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="view-yardtracks" class="hidden" style="padding:12px 14px">
+      <h3>Yard Tracks — Printable Inventory</h3>
+      <p class="muted">Per-yard track inventory for usable length reporting and planning.</p>
+      <table class="tt-grid" id="ytTable">
+        <thead>
+          <tr>
+            <th>Yard</th>
+            <th>Track</th>
+            <th>Usable Length (ft)</th>
+            <th>Service Type</th>
+            <th>Power</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="ytBody">
+          <tr><td colspan="6" class="muted">No yard tracks loaded yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<input type="file" id="fileInput" accept="application/json" style="display:none"/>
+
+<script>
+// --- Demo dataset (KC_SUB) matches your photographed timetable ---
+const DATA = {
+  "subdivisions": {
+    "KC_SUB": {
+      "title": "KANSAS CITY SUBDIVISION",
+      "effective": "July 1, 2024",
+      "stations": [
+        {"mp":302.8,"name":"Ottumwa","cp":false,"siding":0,"notes":"Yard limit to MP 305.0"},
+        {"mp":316.8,"name":"Blakesburg","cp":true,"siding":6360,"notes":"HBD/WILD at MP 318.8"},
+        {"mp":327.4,"name":"Moravia","cp":true,"siding":5790,"notes":"APNC Crossing @ 327.9"},
+        {"mp":327.9,"name":"APNC JCT","cp":true,"siding":0,"notes":"Automatic Interlocking"},
+        {"mp":350.4,"name":"Seymour","cp":true,"siding":12000,"notes":"Yard limit TWC begins"},
+        {"mp":355.6,"name":"Sewal","cp":true,"siding":6470,"notes":""},
+        {"mp":367.3,"name":"Powersville","cp":true,"siding":10200,"notes":""},
+        {"mp":381.3,"name":"Newtown","cp":true,"siding":10200,"notes":""},
+        {"mp":407.6,"name":"Laredo","cp":true,"siding":12058,"notes":"HBD/DED MP 414.1"},
+        {"mp":414.1,"name":"Chula","cp":true,"siding":0,"notes":""},
+        {"mp":423.0,"name":"Chillicothe","cp":true,"siding":5063,"notes":"HBD/DED MP 434.3"},
+        {"mp":432.5,"name":"Dawn","cp":true,"siding":0,"notes":""},
+        {"mp":443.2,"name":"Braymer","cp":true,"siding":4911,"notes":"HBD/DED MP 454.7"},
+        {"mp":456.8,"name":"Polo","cp":true,"siding":0,"notes":"UP Jct MP 464.1"},
+        {"mp":468.3,"name":"Lawson Jct","cp":true,"siding":0,"notes":"UP Jct MP 464.1"},
+        {"mp":476.1,"name":"Excelsior Springs","cp":true,"siding":0,"notes":""},
+        {"mp":481.5,"name":"Moseby Jct","cp":true,"siding":5050,"notes":""},
+        {"mp":489.2,"name":"Liberty","cp":true,"siding":5050,"notes":""},
+        {"mp":494.4,"name":"Birmingham","cp":true,"siding":0,"notes":""},
+        {"mp":494.6,"name":"Minneville","cp":true,"siding":0,"notes":""},
+        {"mp":497.1,"name":"Drawbridge","cp":true,"siding":0,"notes":"Manual Interlocking"},
+        {"mp":498.6,"name":"Freight Line Jct","cp":true,"siding":0,"notes":""},
+        {"mp":498.9,"name":"Joint Agency","cp":true,"siding":0,"notes":"Jct KCS / Airline Jct"}
+      ],
+      "detectors":[
+        {"mp":318.8,"type":"HBD/DED/WILD","id":"#318855"},
+        {"mp":345.9,"type":"HBD/DED","id":"#345955"},
+        {"mp":372.4,"type":"HBD/DED","id":"#372455"},
+        {"mp":391.7,"type":"HBD/DED","id":"#391755"},
+        {"mp":414.1,"type":"HBD/DED","id":"#414155"},
+        {"mp":434.3,"type":"HBD/DED","id":"#434355"},
+        {"mp":454.7,"type":"HBD/DED","id":"#454755"},
+        {"mp":464.1,"type":"HBD/DED","id":"MT1#485266 / MT2#485244"},
+        {"mp":485.2,"type":"HBD/DED","id":"#485244"}
+      ],
+      "rules":[
+        {"cat":"Max Speed","from":302.8,"to":305.0,"disp":"20","text":"20 MPH Ottumwa Yard"},
+        {"cat":"Max Speed","from":305.0,"to":327.8,"disp":"40","text":"40 MPH main"},
+        {"cat":"TrAM","from":302.8,"to":405.1,"disp":"25","text":"TrAM Area 1"},
+        {"cat":"TrAM","from":405.1,"to":498.8,"disp":"25","text":"TrAM Area 2"},
+        {"cat":"Key Train","from":473.8,"to":494.0,"disp":"40","text":"Key Train segment"},
+        {"cat":"Cold Weather","from":0,"to":999,"disp":"35","text":"Below –15°F"},
+        {"cat":"Cold Weather","from":0,"to":999,"disp":"30","text":"Below –22°F"},
+        {"cat":"Speed Test","from":307,"to":310,"disp":"","text":"Speed Test"},
+        {"cat":"Speed Test","from":490,"to":493,"disp":"","text":"Speed Test"}
+      ],
+      "speeds":{"freight":"See rules","passenger":"—"}
+    }
+  }
+};
+
+// State
+let currentSub = "KC_SUB";
+let page = 0;
+let rowsPerPage = 36;
+let filters = {det:true, tram:true, cold:true, key:true};
+let search = "";
+
+// DOM
+const subSelector = document.getElementById('subSelector');
+const ttBody = document.getElementById('ttBody');
+const detectorFooter = document.getElementById('detectorFooter');
+const rowsPerPageInput = document.getElementById('rowsPerPage');
+const searchBox = document.getElementById('searchBox');
+const fileInput = document.getElementById('fileInput');
+const titleBar = document.getElementById('titleBar');
+const effDate = document.getElementById('effDate');
+
+// Populate subdivision selector
+function refreshSubs(){
+  subSelector.innerHTML = "";
+  Object.keys(DATA.subdivisions).forEach(k=>{
+    const opt = document.createElement('option');
+    opt.value = k;
+    opt.textContent = DATA.subdivisions[k].title || k;
+    subSelector.appendChild(opt);
+  });
+  subSelector.value = currentSub;
+}
+refreshSubs();
+
+function mpInRule(mp, r){
+  return mp >= r.from && mp <= r.to;
+}
+
+function ruleFlagsForMP(mp, rules){
+  const flags = [];
+  rules.forEach(r=>{
+    if(mpInRule(mp,r)){
+      if(r.cat === "TrAM" && filters.tram) flags.push({label:"TrAM "+(r.disp? r.disp+" mph":""), cls:"chip blue"});
+      if(r.cat === "Cold Weather" && filters.cold) flags.push({label:r.text+" "+(r.disp? r.disp+" mph":""), cls:"chip gray"});
+      if(r.cat === "Key Train" && filters.key) flags.push({label:"Key Train "+(r.disp? r.disp+" mph":""), cls:"chip orange"});
+      if(r.cat === "Speed Test") flags.push({label:"Speed Test", cls:"chip gray"});
+    }
+  });
+  return flags;
+}
+
+function render(){
+  const sub = DATA.subdivisions[currentSub];
+  if(!sub) return;
+  titleBar.textContent = sub.title || currentSub;
+  effDate.textContent = sub.effective || "";
+
+  // Filter + paginate
+  let rows = sub.stations.slice().sort((a,b)=>a.mp-b.mp);
+  if(search){
+    const q = search.toLowerCase();
+    rows = rows.filter(r=> (""+r.mp).includes(q) || (r.name||"").toLowerCase().includes(q) || (r.notes||"").toLowerCase().includes(q));
+  }
+  const totalPages = Math.max(1, Math.ceil(rows.length/rowsPerPage));
+  if(page >= totalPages) page = totalPages-1;
+  const start = page*rowsPerPage, end = start+rowsPerPage;
+  const pageRows = rows.slice(start,end);
+
+  // Build body
+  ttBody.innerHTML = "";
+  pageRows.forEach(r=>{
+    const tr = document.createElement('tr');
+
+    const tdMP = document.createElement('td'); tdMP.className="col-mp"; tdMP.textContent = r.mp.toFixed(1);
+    const tdSt = document.createElement('td'); tdSt.className="col-station";
+    tdSt.innerHTML = `<span class="${r.cp?'cp':''}">${r.name}${r.cp?' #':''}</span>`;
+    const tdSid = document.createElement('td'); tdSid.textContent = r.siding? r.siding.toLocaleString() : "";
+    const tdNt = document.createElement('td'); tdNt.innerHTML = r.notes? `<span class="muted">${r.notes}</span>`:"";
+
+    const tdSp = document.createElement('td');
+    tdSp.innerHTML = `<div class="muted">Freight: ${sub.speeds.freight||'—'}<br/>Passenger: ${sub.speeds.passenger||'—'}</div>`;
+
+    const tdFl = document.createElement('td');
+    const flags = ruleFlagsForMP(r.mp, sub.rules);
+    if(flags.length){
+      flags.forEach(f=>{
+        const span = document.createElement('span');
+        span.className = "chip " + f.cls.split(" ").slice(-1);
+        span.textContent = f.label;
+        tdFl.appendChild(span);
+      });
+    }
+
+    tr.appendChild(tdMP); tr.appendChild(tdSt); tr.appendChild(tdSid);
+    tr.appendChild(tdNt); tr.appendChild(tdSp); tr.appendChild(tdFl);
+    ttBody.appendChild(tr);
+  });
+
+  // Detector footer
+  detectorFooter.innerHTML = "";
+  if(filters.det){
+    const wrap = document.createElement('div'); wrap.className = "det-row";
+    sub.detectors.forEach(d=>{
+      const chip = document.createElement('div'); chip.className="det-chip";
+      chip.textContent = `MP ${d.mp.toFixed(1)} — ${d.type} ${d.id}`;
+      wrap.appendChild(chip);
+    });
+    detectorFooter.appendChild(wrap);
+  }
+}
+
+document.getElementById('btnPrev').onclick = ()=>{ if(page>0){page--; render();} };
+document.getElementById('btnNext').onclick = ()=>{ page++; render(); };
+document.getElementById('btnPrint').onclick = ()=>{ window.print(); };
+document.getElementById('btnImport').onclick = ()=>{ fileInput.click(); };
+
+document.getElementById('layerDet').onchange = (e)=>{ filters.det=e.target.checked; render(); };
+document.getElementById('layerTram').onchange = (e)=>{ filters.tram=e.target.checked; render(); };
+document.getElementById('layerCold').onchange = (e)=>{ filters.cold=e.target.checked; render(); };
+document.getElementById('layerKey').onchange = (e)=>{ filters.key=e.target.checked; render(); };
+
+rowsPerPageInput.onchange = (e)=>{ rowsPerPage = Math.max(10, Math.min(200, parseInt(e.target.value||36))); page=0; render(); };
+searchBox.oninput = (e)=>{ search = e.target.value.trim(); page=0; render(); };
+
+subSelector.onchange = (e)=>{
+  currentSub = e.target.value;
+  page=0; render();
+};
+
+// Tabs
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addevent = tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    const v = tab.getAttribute('data-view');
+    document.getElementById('view-timetable').classList.add('hidden');
+    document.getElementById('view-crossings').classList.add('hidden');
+    document.getElementById('view-yardtracks').classList.add('hidden');
+    document.getElementById('view-'+v).classList.remove('hidden');
+  });
+});
+
+// JSON import schema:
+// { subdivisions: { CODE: { title, effective, stations:[{mp,name,cp,siding,notes}], detectors:[{mp,type,id}], rules:[{cat,from,to,disp,text}], speeds:{freight,passenger} } } }
+fileInput.addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const obj = JSON.parse(reader.result);
+      if(obj && obj.subdivisions){
+        // Merge into DATA
+        Object.assign(DATA.subdivisions, obj.subdivisions);
+        refreshSubs();
+        render();
+        alert('Subdivision(s) imported.');
+      } else {
+        alert('Invalid JSON: expected { subdivisions: { ... } }');
+      }
+    }catch(err){
+      alert('Failed to parse JSON: '+err.message);
+    }
+  };
+  reader.readAsText(file);
+});
+
+// Initial render
+render();
+</script>
+</body>
+</html>

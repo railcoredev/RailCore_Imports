@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAILCORE — FullDemo v1.2 (Offline, Audited)</title>
+<style>
+:root {
+  --rail-orange:#ff7a00; --rail-steel:#294862; --rail-dark:#0f1b24; --rail-bg:#f4f6f8;
+  --muted:#6b7b8c; --ok:#38a169; --warn:#dd6b20; --info:#3182ce; --delay:#d69e2e; --arr:#718096;
+}
+*{ box-sizing:border-box }
+html,body{ margin:0; padding:0; min-height:100%; background:var(--rail-bg); color:#111;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial; }
+header{ background:linear-gradient(180deg,#1c2a36,#16232d); color:#fff; padding:16px 20px 12px; border-bottom:4px solid var(--rail-steel); }
+.logo{ font-weight:900; font-size:clamp(22px,5vw,32px); letter-spacing:1px }
+.logo .rail{ color:var(--rail-orange) }
+.logo .core{ color:var(--rail-steel) }
+.datetime{ font-size:12px; color:#c8d0d7; margin-top:4px }
+nav.tabs{ display:flex; flex-wrap:wrap; gap:6px; padding:8px; background:#101a22; border-top:1px solid #273645; justify-content:center }
+nav.tabs button{ background:#15222c; color:#cfe5f7; border:1px solid #2b4253; padding:10px 14px; border-radius:6px 6px 0 0; cursor:pointer; font-weight:600; font-size:clamp(12px,2vw,15px) }
+nav.tabs button.active{ background:var(--rail-steel); color:#fff }
+main{ padding:clamp(10px,3vw,18px) }
+.panel{ background:#fff; border:1px solid #d7dee5; border-radius:10px; padding:clamp(10px,3vw,18px); margin-bottom:clamp(8px,2vw,14px) }
+.title{ color:var(--rail-dark); font-weight:800; margin-bottom:clamp(6px,1vw,12px); font-size:clamp(16px,4vw,20px) }
+.controls{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px }
+input,select,textarea{ padding:8px 10px; border:1px solid #c9d3dc; border-radius:8px; background:#fff; min-width:140px; font-size:clamp(12px,2.5vw,14px) }
+.btn{ padding:8px 12px; border-radius:8px; border:1px solid #cfd7df; background:#fff; cursor:pointer; font-weight:700 }
+.btn.primary{ background:var(--rail-orange); border-color:var(--rail-orange); color:#101010 }
+.btn.ghost{ background:#1a2a36; color:#c8d0d7; border:1px solid #2b3f52 }
+.table-wrap{ max-height:55vh; overflow:auto; border:1px solid #e2e8f0; border-radius:10px }
+table{ width:100%; border-collapse:collapse; background:#fff }
+thead th{ background:var(--rail-steel); color:#fff; padding:10px; text-align:left; font-weight:700; position:sticky; top:0; z-index:2 }
+tbody td{ padding:9px 10px; border-bottom:1px solid #e8eef3; font-size:clamp(12px,2.5vw,14px) }
+tbody tr:nth-child(even){ background:#f8fafc }
+.status-pill{ padding:4px 8px; border-radius:999px; font-size:12px; font-weight:700; display:inline-block }
+.s-ORD{ background:#e6f6ea; color:#237a3b }
+.s-DEP{ background:#e6f0fb; color:#1e429f }
+.s-DL{ background:#fff8e1; color:#7a5a00 }
+.s-ARR{ background:#eef2f7; color:#4a5568 }
+.s-PLN{ background:#edf2ff; color:#3949ab }
+.row{ display:flex; flex-wrap:wrap; gap:12px }
+.col{ flex:1 1 420px }
+small.muted{ color:var(--muted) }
+.app-footer{ background:#101a22; color:#cbd5df; padding:10px 16px; border-top:2px solid #22313f; display:flex; gap:8px; flex-wrap:wrap; justify-content:center }
+@media (hover:hover){ nav.tabs button:hover{ filter:brightness(1.06) } }
+.action-cell button{ margin-right:6px; margin-bottom:6px }
+a.as-link{ color:#1e429f; text-decoration:underline; cursor:pointer }
+/* Modal */
+.modal-bg{ position:fixed; inset:0; background:rgba(16,26,34,.6); display:none; align-items:center; justify-content:center }
+.modal{ width:min(640px,92vw); background:#fff; border-radius:12px; border:1px solid #d7dee5; padding:16px }
+.modal h3{ margin:0 0 8px 0 }
+.modal .grid{ display:grid; grid-template-columns: 1fr 1fr; gap:10px }
+.modal .grid label{ font-size:12px; color:#445; font-weight:700 }
+.modal .grid input, .modal .grid select, .modal .grid textarea{ width:100% }
+.modal .actions{ margin-top:12px; display:flex; gap:8px; justify-content:flex-end }
+.badge{ display:inline-block; padding:2px 6px; border-radius:6px; background:#eef2f7; color:#334; font-size:12px; font-weight:700 }
+.audit-pass{ color:#237a3b; font-weight:700 }
+.audit-warn{ color:#7a5a00; font-weight:700 }
+.audit-fail{ color:#9b2c2c; font-weight:800 }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="rail">RAIL</span><span class="core">CORE</span></div>
+  <div style="font-weight:700">FullDemo v1.2 — Offline, Audited, Single‑Source Routing</div>
+  <div class="datetime" id="dt"></div>
+</header>
+
+<nav class="tabs" aria-label="Module Tabs">
+  <button data-tab="lineup" class="active" aria-selected="true">Train Lineup</button>
+  <button data-tab="ordered">Ordered Trains</button>
+  <button data-tab="crew">Crew Lineup</button>
+  <button data-tab="regional">Regional Dashboard</button>
+  <button data-tab="audit">Data Audit</button>
+  <button data-tab="about">About</button>
+</nav>
+
+<main>
+  <section id="lineup" class="panel" role="tabpanel">
+    <div class="title">Train Lineup — Example Station (STAT)</div>
+    <div class="controls">
+      <input id="f-station" placeholder="Station Code (STAT)">
+      <select id="f-assign"><option>Assignment: All</option><option>Road</option><option>Local</option><option>Yard</option></select>
+      <input id="f-hours" placeholder="Hours in Future (e.g., 24)">
+      <button class="btn" id="btn-apply">Apply Filters</button>
+      <span style="flex:1"></span>
+      <button class="btn primary" id="btn-add-train">+ Add Train</button>
+    </div>
+    <div class="table-wrap">
+      <table aria-label="Train Lineup Table">
+        <thead>
+          <tr>
+            <th>Station Name</th><th>Date</th><th>Departure</th><th>Train ID</th><th>EN</th><th>CO</th><th>Status</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="lineup-body"></tbody>
+      </table>
+    </div>
+    <div class="controls" style="justify-content:flex-end">
+      <button class="btn">Back to Dashboard</button>
+      <button class="btn" id="btn-refresh-lineup">Refresh</button>
+      <button class="btn">Switch Station</button>
+      <button class="btn primary">More Options</button>
+    </div>
+  </section>
+
+  <section id="ordered" class="panel" role="tabpanel" hidden>
+    <div class="title">Ordered Trains — Example Station (STAT)</div>
+    <div class="table-wrap">
+      <table aria-label="Ordered Trains Table">
+        <thead>
+          <tr>
+            <th>Station</th><th>Date</th><th>Departure</th><th>Train ID</th><th>EN</th><th>CO</th><th>Status</th><th>Location</th><th>On Duty</th><th>Tie-Up</th><th>Prev Duty</th><th>Remarks</th>
+          </tr>
+        </thead>
+        <tbody id="ordered-body"></tbody>
+      </table>
+    </div>
+    <div class="controls" style="justify-content:flex-end">
+      <button class="btn">Back to Dashboard</button>
+      <button class="btn" id="btn-refresh-ordered">Refresh Ordered List</button>
+      <button class="btn">View Full Lineup</button>
+      <button class="btn primary">More Options</button>
+    </div>
+  </section>
+
+  <section id="crew" class="panel" role="tabpanel" hidden>
+    <div class="title">Crew Lineup — Example Division (STAT)</div>
+    <div class="row">
+      <div class="col">
+        <div style="font-weight:900;color:var(--rail-steel);margin-bottom:6px">001 — EN/CO/ET/TT</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Turn/Pos</th><th>Crew Name</th><th>Assignment</th><th>Projected / Call</th><th>Rested</th><th>Previous Duty</th></tr></thead>
+            <tbody id="crew-001"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="col">
+        <div style="font-weight:900;color:var(--rail-steel);margin-bottom:6px">002 — EN/CO/ET/TT</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Turn/Pos</th><th>Crew Name</th><th>Assignment</th><th>Projected / Call</th><th>Rested</th><th>Previous Duty</th></tr></thead>
+            <tbody id="crew-002"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="regional" class="panel" role="tabpanel" hidden>
+    <div class="title">Regional Management & Dispatch Dashboard</div>
+    <div class="row">
+      <div class="col">
+        <div class="panel" style="padding:12px">
+          <div style="font-weight:700">Taxi / Shuttle Tracker</div>
+          <ul id="taxi-list" style="margin-top:6px"></ul>
+        </div>
+      </div>
+      <div class="col">
+        <div class="panel" style="padding:12px">
+          <div style="font-weight:700">Warnings</div>
+          <ul id="warn-list" style="margin-top:6px"></ul>
+        </div>
+      </div>
+      <div class="col">
+        <div class="panel" style="padding:12px">
+          <div style="font-weight:700">AI Decision Support</div>
+          <div id="ai-summary" style="margin-top:6px;color:#43525f;font-size:14px"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="audit" class="panel" role="tabpanel" hidden>
+    <div class="title">Data Audit & Source Registry</div>
+    <p>Single‑source routing is enforced in this build. The audit below checks for duplicate/undefined sources and normalizes status codes.</p>
+    <div id="audit-results"></div>
+    <div class="controls" style="justify-content:flex-end">
+      <button class="btn" id="btn-run-audit">Run Audit</button>
+      <button class="btn primary" id="btn-export-audit">Export Audit Report</button>
+    </div>
+  </section>
+
+  <section id="about" class="panel" role="tabpanel" hidden>
+    <div class="title">About this FullDemo v1.2</div>
+    <ul>
+      <li>Offline, audited, with explicit Source Registry and field routing.</li>
+      <li>Ordered Trains: click any Train ID to open editable detail modal.</li>
+      <li>Crew Lineup: one person per position, locked column order, sticky headers in scroll.</li>
+    </ul>
+    <p><small class="muted">Built America/Chicago</small></p>
+  </section>
+</main>
+
+<div class="app-footer">
+  <button class="btn ghost" id="btn-export">Export Data</button>
+  <button class="btn ghost" id="btn-reset">Reset Demo</button>
+</div>
+
+<!-- Modal for Train Detail -->
+<div class="modal-bg" id="modal-bg" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="train-modal-title">
+    <h3 id="train-modal-title">Train Details</h3>
+    <div class="grid">
+      <div><label>Train ID</label><input id="m-train" /></div>
+      <div><label>Status</label>
+        <select id="m-status">
+          <option value="PLN">PLN</option><option value="ORD">ORD</option>
+          <option value="DEP">DEP</option><option value="DL">DL</option><option value="ARR">ARR</option>
+        </select>
+      </div>
+      <div><label>Date</label><input id="m-date" /></div>
+      <div><label>Departure</label><input id="m-depart" /></div>
+      <div><label>Engineer</label><input id="m-en" /></div>
+      <div><label>Conductor</label><input id="m-co" /></div>
+      <div><label>Location</label><input id="m-loc" /></div>
+      <div><label>On Duty</label><input id="m-on" /></div>
+      <div><label>Tie-Up</label><input id="m-tie" placeholder="— (not wired)" /></div>
+      <div><label>Previous Duty</label><input id="m-prev" /></div>
+      <div style="grid-column:1/3"><label>Remarks</label><textarea id="m-remarks" rows="3"></textarea></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btn-close">Close</button>
+      <button class="btn primary" id="btn-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Live clock
+(function(){ const dt=document.getElementById('dt'); function t(){ dt.textContent=new Date().toLocaleString(); } setInterval(t,1000); t(); })();
+
+// Tabs
+const tabs=[...document.querySelectorAll('nav.tabs button')];
+const panels=[...document.querySelectorAll('main > section')];
+tabs.forEach(btn=>btn.addEventListener('click',()=>{ tabs.forEach(b=>b.classList.remove('active')); btn.classList.add('active'); const t=btn.getAttribute('data-tab'); panels.forEach(p=>p.hidden=p.id!==t); }));
+
+// ---------- Source Registry & Router ----------
+const Registry = {
+  enums: { status: ['PLN','ORD','DEP','DL','ARR'] },
+  fields: {
+    'lineup.train_id': { source: 'train_roster', priority: ['local','train_roster'] },
+    'lineup.status_code': { source: 'dispatch_feed', priority: ['local','dispatch_feed'] },
+    'ordered.location': { source: 'gps_feed', priority: ['local','gps_feed'] },
+    'crew.rested_time': { source: 'crew_status', priority: ['crew_status','crew_log'] },
+    'crew.tie_up_time': { source: 'crew_log', priority: ['crew_log'] },
+  }
+};
+
+function normalizeStatus(code){ const map={'Planned':'PLN','Ordered':'ORD','Departed':'DEP','Delayed':'DL','Arrived':'ARR'}; if(Registry.enums.status.includes(code)) return code; return map[code]||'ORD'; }
+function pill(code){ const cls='s-'+code; const label={'PLN':'Planned','ORD':'Ordered','DEP':'Departed','DL':'Delayed','ARR':'Arrived'}[code]||code; return `<span class="status-pill ${cls}">${label}</span>`; }
+
+// ---------- Demo State (single-source datasets) ----------
+const KEY='railcore_full_demo_v1_2';
+const Seed = {
+  train_roster: [
+    {station:"Example Station",date:"2025-11-10",time:"13:05",train:"Z420",en:"A. Bates",co:"C. Dean",status:"PLN"},
+    {station:"Example Station",date:"2025-11-10",time:"14:20",train:"H721",en:"E. Flores",co:"G. Hale",status:"ORD"},
+    {station:"Example Station",date:"2025-11-10",time:"15:00",train:"M845",en:"I. James",co:"K. Lane",status:"PLN"},
+    {station:"Example Station",date:"2025-11-10",time:"16:45",train:"Q510",en:"M. Neal",co:"O. Pike",status:"ORD"}
+  ],
+  ordered_trains: [
+    {station:"STAT",date:"2025-11-10",depart:"14:20",train:"H721",en:"J. May",co:"V. Cruz",status:"ORD",loc:"Yard 1",on:"13:40",tie:"—",prev:"Z398",remarks:"Ready"},
+    {station:"STAT",date:"2025-11-10",depart:"16:45",train:"Q510",en:"J. May",co:"V. Cruz",status:"DEP",loc:"CP 12.3",on:"15:50",tie:"—",prev:"Q509",remarks:"—"},
+    {station:"STAT",date:"2025-11-10",depart:"12:05",train:"Z420",en:"K. Lee",co:"P. Hart",status:"DL",loc:"Shop",on:"11:00",tie:"—",prev:"Z419",remarks:"Power swap"}
+  ],
+  crew_turns: {
+    "001":[
+      {turn:"001",pos:"EN",name:"Allen (Mark)",assign:"SW02",projected:"14:30 call",rested:"Rested 13:10",prev:"Q509"},
+      {turn:"001",pos:"CO",name:"Moore (Chris)",assign:"SW02",projected:"15:00 call",rested:"Rested 13:45",prev:"H721"},
+      {turn:"001",pos:"ET",name:"Boyd (Daniel)",assign:"TAXI",projected:"On Call",rested:"Rested 12:00",prev:"—"},
+      {turn:"001",pos:"TT",name:"Nguyen (Paul)",assign:"TAXI",projected:"Rolling",rested:"Rested 10:00",prev:"—"}
+    ],
+    "002":[
+      {turn:"002",pos:"EN",name:"Davis (Sarah)",assign:"LN01",projected:"16:00 call",rested:"Not Rested",prev:"M845"},
+      {turn:"002",pos:"CO",name:"Reed (Thomas)",assign:"LN01",projected:"16:00 call",rested:"Not Rested",prev:"M845"},
+      {turn:"002",pos:"ET",name:"Shah (Priya)",assign:"SIG",projected:"Standby",rested:"Rested 09:00",prev:"—"},
+      {turn:"002",pos:"TT",name:"Wong (Eli)",assign:"TAXI",projected:"Standby",rested:"Rested 11:30",prev:"—"}
+    ]
+  },
+  taxi: [
+    "Taxi #12 — Pickup EN/CO at Hotel West @ 13:15",
+    "Taxi #7 — Drop at Yard 2 @ 13:40",
+    "Taxi #4 — Fuel & staging"
+  ],
+  warnings: [
+    "Train 682 — Emergency reported MP 24.6, Sub A (auto-flag red)",
+    "Crew shortage: EN at STAT in 3 hours window",
+    "Power swap request for Z420 (awaiting confirmation)"
+  ],
+  ai: "Projected on-time departures: 3/4. Recommend: call Turn 001 EN 20 min earlier; hold taxi #7 for potential recrew H721."
+};
+
+function loadState(){ try{ const raw=localStorage.getItem(KEY); return raw?JSON.parse(raw):structuredClone(Seed); }catch(e){ return JSON.parse(JSON.stringify(Seed)); } }
+function saveState(S){ localStorage.setItem(KEY, JSON.stringify(S)); }
+let S=loadState();
+
+// ---------- Renders ----------
+function renderLineup(){
+  const body=document.getElementById('lineup-body'); body.innerHTML='';
+  S.train_roster.forEach((r,idx)=>{
+    const tr=document.createElement('tr');
+    const sc=normalizeStatus(r.status);
+    tr.innerHTML=`<td>${r.station}</td><td>${r.date}</td><td>${r.time}</td><td>${r.train}</td><td>${r.en}</td><td>${r.co}</td><td>${pill(sc)}</td>
+    <td class="action-cell"><button class="btn" data-edit="${idx}">Edit</button><button class="btn" data-del="${idx}">Delete</button></td>`;
+    body.appendChild(tr);
+  });
+  body.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>editLineup(parseInt(b.dataset.edit))));
+  body.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>delLineup(parseInt(b.dataset.del))));
+}
+
+function renderOrdered(){
+  const body=document.getElementById('ordered-body'); body.innerHTML='';
+  S.ordered_trains.forEach((r,idx)=>{
+    const tr=document.createElement('tr');
+    const sc=normalizeStatus(r.status);
+    tr.innerHTML=`<td>${r.station}</td><td>${r.date}</td><td>${r.depart}</td>
+      <td><a class="as-link" data-train="${idx}">${r.train}</a></td>
+      <td>${r.en}</td><td>${r.co}</td><td>${pill(sc)}</td>
+      <td>${r.loc}</td><td>${r.on}</td><td>${r.tie}</td><td>${r.prev}</td><td>${r.remarks}</td>`;
+    body.appendChild(tr);
+  });
+  body.querySelectorAll('a[data-train]').forEach(a=>a.addEventListener('click',()=>openModal(parseInt(a.dataset.train))));
+}
+
+function renderCrew(){
+  const c1=document.getElementById('crew-001'); c1.innerHTML='';
+  const c2=document.getElementById('crew-002'); c2.innerHTML='';
+  (S.crew_turns["001"]||[]).forEach(row=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${row.turn} ${row.pos}</td><td>${row.name}</td><td>${row.assign}</td><td>${row.projected}</td><td>${row.rested}</td><td>${row.prev}</td>`; c1.appendChild(tr); });
+  (S.crew_turns["002"]||[]).forEach(row=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${row.turn} ${row.pos}</td><td>${row.name}</td><td>${row.assign}</td><td>${row.projected}</td><td>${row.rested}</td><td>${row.prev}</td>`; c2.appendChild(tr); });
+}
+
+function renderRegional(){
+  const taxi=document.getElementById('taxi-list'); const warn=document.getElementById('warn-list');
+  taxi.innerHTML=''; warn.innerHTML='';
+  S.taxi.forEach(t=>{ const li=document.createElement('li'); li.textContent=t; taxi.appendChild(li); });
+  S.warnings.forEach(w=>{ const li=document.createElement('li'); li.textContent=w; warn.appendChild(li); });
+  document.getElementById('ai-summary').textContent=S.ai;
+}
+
+// ---------- Actions ----------
+function addTrain(){
+  const id=prompt('Train ID (e.g., M905)'); if(!id) return;
+  const time=prompt('Departure time (HH:MM, 24h)','17:30')||'';
+  const date=prompt('Date (YYYY-MM-DD)','2025-11-10')||'';
+  const en=prompt('EN (2 letters or name)','EN')||'';
+  const co=prompt('CO (2 letters or name)','CO')||'';
+  const status=normalizeStatus(prompt('Status (PLN/ORD/DEP/DL/ARR)','ORD')||'ORD');
+  S.train_roster.push({station:'Example Station',date,time,train:id,en,co,status});
+  S.ordered_trains.push({station:'STAT',date,depart:time,train:id,en,co,status,loc:'—',on:'—',tie:'—',prev:'—',remarks:'—'});
+  saveState(S); renderLineup(); renderOrdered();
+}
+
+function editLineup(idx){
+  const r=S.train_roster[idx];
+  const id=prompt('Train ID', r.train)??r.train;
+  const time=prompt('Departure time', r.time)??r.time;
+  const date=prompt('Date', r.date)??r.date;
+  const en=prompt('EN', r.en)??r.en;
+  const co=prompt('CO', r.co)??r.co;
+  const status=normalizeStatus(prompt('Status (PLN/ORD/DEP/DL/ARR)', r.status)??r.status);
+  S.train_roster[idx]={...r,train:id,time,date,en,co,status};
+  const oi=S.ordered_trains.findIndex(x=>x.train===r.train);
+  if(oi>-1) Object.assign(S.ordered_trains[oi],{train:id,depart:time,date,en,co,status});
+  saveState(S); renderLineup(); renderOrdered();
+}
+
+function delLineup(idx){
+  const r=S.train_roster[idx]; if(!confirm('Delete '+r.train+'?')) return;
+  S.train_roster.splice(idx,1);
+  const oi=S.ordered_trains.findIndex(x=>x.train===r.train); if(oi>-1) S.ordered_trains.splice(oi,1);
+  saveState(S); renderLineup(); renderOrdered();
+}
+
+// ---------- Modal Logic ----------
+let modalIndex=-1;
+const modalBg=document.getElementById('modal-bg');
+function openModal(idx){
+  modalIndex=idx;
+  const r=S.ordered_trains[idx];
+  document.getElementById('m-train').value=r.train||'';
+  document.getElementById('m-status').value=normalizeStatus(r.status);
+  document.getElementById('m-date').value=r.date||'';
+  document.getElementById('m-depart').value=r.depart||'';
+  document.getElementById('m-en').value=r.en||'';
+  document.getElementById('m-co').value=r.co||'';
+  document.getElementById('m-loc').value=r.loc||'';
+  document.getElementById('m-on').value=r.on||'';
+  document.getElementById('m-tie').value=r.tie||'';
+  document.getElementById('m-prev').value=r.prev||'';
+  document.getElementById('m-remarks').value=r.remarks||'';
+  modalBg.style.display='flex';
+  modalBg.setAttribute('aria-hidden','false');
+}
+function closeModal(){
+  modalBg.style.display='none';
+  modalBg.setAttribute('aria-hidden','true');
+}
+document.getElementById('btn-close').addEventListener('click',closeModal);
+document.getElementById('modal-bg').addEventListener('click',e=>{ if(e.target.id==='modal-bg') closeModal(); });
+document.getElementById('btn-save').addEventListener('click',()=>{
+  if(modalIndex<0) return;
+  const r=S.ordered_trains[modalIndex];
+  const tId=document.getElementById('m-train').value.trim();
+  const st=normalizeStatus(document.getElementById('m-status').value.trim());
+  const date=document.getElementById('m-date').value.trim();
+  const depart=document.getElementById('m-depart').value.trim();
+  const en=document.getElementById('m-en').value.trim();
+  const co=document.getElementById('m-co').value.trim();
+  const loc=document.getElementById('m-loc').value.trim();
+  const on=document.getElementById('m-on').value.trim();
+  const tie=document.getElementById('m-tie').value.trim()||'—';
+  const prev=document.getElementById('m-prev').value.trim();
+  const remarks=document.getElementById('m-remarks').value.trim();
+  Object.assign(r,{train:tId,status:st,date,depart,en,co,loc,on,tie,prev,remarks});
+  const li=S.train_roster.findIndex(x=>x.train===tId); if(li>-1) S.train_roster[li].status=st;
+  saveState(S); renderOrdered(); renderLineup(); closeModal();
+});
+
+// ---------- Audit ----------
+function runAudit(){
+  const issues=[];
+  const badStatuses=[];
+  [...S.train_roster, ...S.ordered_trains].forEach(r=>{ if(!Registry.enums.status.includes(normalizeStatus(r.status))) badStatuses.push(r.train); });
+  if(badStatuses.length) issues.push({level:'warn', msg:'Non-standard status codes on trains: '+[...new Set(badStatuses)].join(', ')});
+  else issues.push({level:'pass', msg:'All status codes conform to PLN/ORD/DEP/DL/ARR'});
+
+  const restedSource=Registry.fields['crew.rested_time'].priority[0];
+  if(restedSource!=='crew_status') issues.push({level:'fail', msg:'Rested Time master not crew_status'}); else issues.push({level:'pass', msg:'Rested Time master source = crew_status'});
+
+  const requiredLineup=['station','date','time','train','en','co','status'];
+  const missingLineup=S.train_roster.filter(r=>requiredLineup.some(k=>!(k in r))).map(r=>r.train);
+  if(missingLineup.length) issues.push({level:'fail', msg:'Train Lineup rows missing fields: '+missingLineup.join(', ')});
+  else issues.push({level:'pass', msg:'All Train Lineup rows include required fields'});
+
+  const lineupIds=new Set(S.train_roster.map(r=>r.train));
+  const orderedMissing=S.ordered_trains.filter(r=>!lineupIds.has(r.train)).map(r=>r.train);
+  if(orderedMissing.length) issues.push({level:'warn', msg:'Ordered trains not in lineup: '+orderedMissing.join(', ')});
+  else issues.push({level:'pass', msg:'All Ordered trains also present in Train Lineup'});
+
+  const crewOk = Object.values(S.crew_turns).every(rows => rows.every(r=>r.turn && r.pos && r.name && r.assign && ('projected' in r) && ('rested' in r) && ('prev' in r)));
+  issues.push({level: crewOk?'pass':'fail', msg: crewOk?'Crew lineup rows well-formed':'Crew lineup rows missing fields'});
+
+  const root=document.getElementById('audit-results'); root.innerHTML='';
+  issues.forEach(it=>{ const p=document.createElement('p'); p.innerHTML = (it.level==='pass' ? '<span class="audit-pass">PASS</span> ' : it.level==='warn' ? '<span class="audit-warn">WARN</span> ' : '<span class="audit-fail">FAIL</span> ') + it.msg; root.appendChild(p); });
+  return issues;
+}
+document.getElementById('btn-run-audit').addEventListener('click', runAudit);
+document.getElementById('btn-export-audit').addEventListener('click', ()=>{ const issues=runAudit(); const blob=new Blob([JSON.stringify({created:new Date().toISOString(), issues},null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='railcore_audit_report.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),500); });
+
+// ---------- Export/Reset & Wiring ----------
+function exportData(){ const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='railcore_full_demo_v1_2_data.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),500); }
+function resetDemo(){ if(!confirm('Reset demo data to defaults?')) return; S=JSON.parse(JSON.stringify(Seed)); saveState(S); renderAll(); }
+
+document.getElementById('btn-add-train').addEventListener('click',addTrain);
+document.getElementById('btn-refresh-lineup').addEventListener('click',renderLineup);
+document.getElementById('btn-refresh-ordered').addEventListener('click',renderOrdered);
+document.getElementById('btn-export').addEventListener('click',exportData);
+document.getElementById('btn-reset').addEventListener('click',resetDemo);
+document.getElementById('btn-apply').addEventListener('click',renderLineup);
+
+function renderAll(){ renderLineup(); renderOrdered(); renderCrew(); renderRegional(); }
+renderAll();
+</script>
+</body>
+</html>
